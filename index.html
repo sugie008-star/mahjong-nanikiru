@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>麻雀 何切る問題シミュレーター｜牌効率・期待値ランキング解説付き</title>
+  <meta name="description" content="麻雀の何切る問題をランダム出題。向聴数（一般手・七対子・国士無双）・有効牌・平均打点から期待値スコアを自動計算し、打牌候補をランキング形式＆理由解説付きで学べる無料Webアプリです。" />
+
+  <!-- OGP (SNSシェア用設定) -->
+  <meta property="og:title" content="麻雀 何切る問題シミュレーター｜牌効率・期待値ランキング" />
+  <meta property="og:description" content="向聴数・有効牌・平均打点から期待値スコアをリアルタイム算出。なぜ1位なのかの理由解説付き。ニックネーム登録で全国ランキングにも参加できます。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="麻雀 何切るシミュレーター" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- =========================================================
+       アクセス解析タグ設置枠（公開時にコメントを外して貼り付け）
+       ========================================================= -->
+  <!-- Cloudflare Web Analytics の例:
+  <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "YOUR_TOKEN_HERE"}'></script>
+  -->
+  <!-- Google Analytics 4 (GA4) の例:
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX');
+  </script>
+  -->
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --felt-dark: #07261d;
+      --felt-main: #0c3b2e;
+      --felt-light: #13503f;
+      --gold-main: #eab308;
+      --gold-light: #fde047;
+      --gold-dark: #a16207;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, #165c47 0%, #0c3b2e 45%, #061d16 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+
+    /* 麻雀牌の立体デザイン */
+    .mj-tile {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #ffffff 0%, #f8fafc 60%, #e2e8f0 100%);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow:
+        0 4px 0 #94a3b8,
+        0 6px 0 #15803d,
+        0 8px 12px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      user-select: none;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+
+    .mj-tile-lg {
+      width: 44px;
+      height: 62px;
+      cursor: pointer;
+    }
+    @media (min-width: 640px) {
+      .mj-tile-lg {
+        width: 50px;
+        height: 70px;
+      }
+    }
+
+    .mj-tile-lg:hover {
+      transform: translateY(-8px);
+      border-color: var(--gold-main);
+      box-shadow:
+        0 4px 0 #ca8a04,
+        0 10px 0 #15803d,
+        0 14px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .mj-tile-lg.selected {
+      transform: translateY(-10px);
+      border: 2px solid var(--gold-light);
+      box-shadow:
+        0 4px 0 #eab308,
+        0 10px 0 #15803d,
+        0 0 18px rgba(250, 204, 21, 0.65);
+    }
+
+    .mj-tile-md {
+      width: 36px;
+      height: 50px;
+    }
+
+    .mj-tile-sm {
+      width: 28px;
+      height: 39px;
+      border-radius: 4px;
+      box-shadow:
+        0 2px 0 #94a3b8,
+        0 3px 0 #15803d,
+        0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .red-glow {
+      box-shadow:
+        0 4px 0 #94a3b8,
+        0 6px 0 #b91c1c,
+        0 8px 12px rgba(185, 28, 28, 0.35),
+        inset 0 0 0 1px rgba(220, 38, 38, 0.35);
+    }
+
+    .panel-glass {
+      background: rgba(6, 29, 22, 0.78);
+      border: 1px solid rgba(234, 179, 8, 0.22);
+      backdrop-filter: blur(8px);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fef08a 0%, #eab308 50%, #ca8a04 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #061d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f6b53;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #eab308;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-emerald-950">
+
+  <!-- ヘッダー -->
+  <header class="border-b border-amber-500/20 bg-emerald-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg text-emerald-950 font-black text-lg border border-amber-200">
+          中
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight gold-gradient-text leading-tight">
+            麻雀 何切るシミュレーター
+          </h1>
+          <p class="text-[11px] text-emerald-200/80 leading-tight">
+            牌効率・期待値スコアランキング解説
+          </p>
+        </div>
+      </div>
+
+      <!-- ユーザー情報 / ニックネーム登録ボタン -->
+      <div class="flex items-center gap-2">
+        <div id="userBadge" class="hidden sm:flex items-center gap-2 bg-emerald-900/70 border border-amber-500/30 rounded-full px-3 py-1 text-xs">
+          <span id="headerNickname" class="font-bold text-amber-200">ゲスト</span>
+          <span class="text-emerald-400">|</span>
+          <span id="headerPoints" class="font-mono font-bold text-white">0 pt</span>
+          <span id="headerStreak" class="hidden bg-amber-500/20 text-amber-300 border border-amber-400/40 rounded-full px-1.5 py-0.5 text-[10px] font-bold">🔥0連</span>
+        </div>
+        <button id="openProfileBtn" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold text-xs shadow transition cursor-pointer">
+          ニックネーム登録
+        </button>
+        <button id="openRankingBtn" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-amber-400/30 text-amber-200 font-bold text-xs transition cursor-pointer">
+          🏆 ランキング
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- モード切替 & 対局条件コントロール -->
+    <section class="panel-glass rounded-2xl p-3 sm:p-4 shadow-xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button id="modeRandomBtn" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-emerald-950 shadow transition cursor-pointer">
+            🎲 ランダム良問
+          </button>
+          <button id="modePresetBtn" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 border border-emerald-700 transition cursor-pointer">
+            📚 定番プリセット
+          </button>
+          <button id="modeManualBtn" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 border border-emerald-700 transition cursor-pointer">
+            ✏️ 手動入力・編集
+          </button>
+        </div>
+
+        <button id="nextProblemBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow border border-emerald-400/40 transition cursor-pointer">
+          次の問題へ →
+        </button>
+      </div>
+
+      <!-- プリセット選択バー -->
+      <div id="presetBar" class="hidden pt-2 border-t border-emerald-800/80 flex flex-wrap gap-1.5"></div>
+
+      <!-- 対局条件 -->
+      <div class="pt-2 border-t border-emerald-800/80 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-1.5">
+          <span class="text-emerald-300 font-semibold">場風:</span>
+          <select id="roundSelect" class="bg-emerald-950 border border-emerald-700 rounded-lg px-2 py-1 text-amber-100 font-bold focus:outline-none focus:border-amber-400">
+            <option value="E">東場</option>
+            <option value="S">南場</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-emerald-300 font-semibold">自風:</span>
+          <select id="seatSelect" class="bg-emerald-950 border border-emerald-700 rounded-lg px-2 py-1 text-amber-100 font-bold focus:outline-none focus:border-amber-400">
+            <option value="E">東家（親）</option>
+            <option value="S" selected>南家（子）</option>
+            <option value="W">西家（子）</option>
+            <option value="N">北家（子）</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-emerald-300 font-semibold">巡目:</span>
+          <select id="turnSelect" class="bg-emerald-950 border border-emerald-700 rounded-lg px-2 py-1 text-amber-100 font-bold focus:outline-none focus:border-amber-400">
+            <option value="5">5巡目（序盤）</option>
+            <option value="9" selected>9巡目（中盤）</option>
+            <option value="13">13巡目（終盤）</option>
+          </select>
+        </div>
+
+        <div class="ml-auto flex items-center gap-3 text-xs">
+          <span class="text-emerald-300">モード: <strong id="backendModeLabel" class="text-amber-300">ローカルデモ</strong></span>
+          <span class="text-emerald-300 sm:hidden">累計: <strong id="mobilePoints" class="text-white">0pt</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 雀卓エリア -->
+    <section class="panel-glass rounded-2xl p-4 sm:p-6 shadow-2xl border border-amber-500/30">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="problemBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+              ランダム良問
+            </span>
+            <h2 id="problemTitle" class="text-base sm:text-xl font-extrabold text-white">
+              読み込み中...
+            </h2>
+          </div>
+          <p id="problemDesc" class="text-xs sm:text-sm text-emerald-200/90 mt-1">
+            手牌から最も期待値スコアの高い打牌を1枚クリックしてください。
+          </p>
+        </div>
+
+        <!-- ドラ表示牌 & 実際のドラ -->
+        <div class="flex items-center gap-3 bg-emerald-950/90 border border-amber-500/30 rounded-xl px-3 py-2 shadow-inner">
+          <div class="flex flex-col items-center">
+            <span class="text-[10px] font-bold text-emerald-300 mb-1">ドラ表示</span>
+            <div id="doraIndicatorContainer"></div>
+          </div>
+          <span class="text-amber-400 font-bold text-sm">→</span>
+          <div class="flex flex-col items-center">
+            <span class="text-[10px] font-bold text-amber-300 mb-1">ドラ</span>
+            <div id="actualDoraContainer"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手牌14枚 -->
+      <div class="bg-emerald-900/50 border border-emerald-700/60 rounded-2xl p-3 sm:p-5 overflow-x-auto">
+        <div id="handContainer" class="flex items-end justify-start sm:justify-center gap-1.5 sm:gap-2 min-w-max py-2 px-1"></div>
+      </div>
+
+      <!-- 手動入力エディタ -->
+      <div id="manualEditor" class="hidden mt-4 pt-4 border-t border-emerald-800/80 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm text-amber-200 font-bold">
+            編集対象：
+            <label class="inline-flex items-center gap-1 ml-2 cursor-pointer">
+              <input type="radio" name="manualTarget" value="hand" checked class="accent-amber-400" />
+              手牌 (<span id="manualHandCount">14</span>/14枚)
+            </label>
+            <label class="inline-flex items-center gap-1 ml-3 cursor-pointer">
+              <input type="radio" name="manualTarget" value="dora" class="accent-amber-400" />
+              ドラ表示牌
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <button id="manualClearBtn" class="px-3 py-1 rounded-lg bg-rose-900/80 hover:bg-rose-800 text-rose-100 text-xs font-bold border border-rose-700 cursor-pointer">
+              全クリア
+            </button>
+            <button id="manualAnalyzeBtn" class="px-4 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-emerald-950 text-xs font-extrabold shadow cursor-pointer">
+              この手牌を解析
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-emerald-300">下の牌をクリックして追加します（手牌の上の牌をクリックすると1枚削除できます）。同じ牌は4枚まで（赤5を含めて5は計4枚まで）。</p>
+        <div id="manualPalette" class="flex flex-wrap gap-1.5 bg-emerald-950/70 p-3 rounded-xl border border-emerald-800"></div>
+      </div>
+
+      <!-- 回答結果バナー -->
+      <div id="resultBanner" class="hidden mt-4 rounded-xl p-3 sm:p-4 border transition-all"></div>
+
+      <!-- なぜ1位なのか？（1位と2位の比較解説ボックス） -->
+      <div id="topReasonBox" class="hidden mt-3 rounded-xl bg-emerald-950/90 border border-amber-500/40 p-3 sm:p-4 shadow-lg space-y-1.5">
+        <div class="flex items-center gap-2">
+          <span class="text-sm sm:text-base font-extrabold text-amber-300">💡 なぜ1位なのか？（1位と2位の比較解説）</span>
+        </div>
+        <p id="topReasonText" class="text-xs sm:text-sm text-emerald-100 leading-relaxed"></p>
+      </div>
+    </section>
+
+    <!-- 期待値ランキング表 -->
+    <section id="analysisSection" class="hidden panel-glass rounded-2xl p-4 sm:p-6 shadow-2xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold gold-gradient-text">
+            📊 打牌候補・期待値スコアランキング
+          </h3>
+          <p class="text-[11px] sm:text-xs text-emerald-200/80">
+            期待値スコア ＝ 平均打点（聴牌時は実和了形の加重平均）× 和了率補正 × 巡目・向聴数係数 ＋ ドラそば補正
+          </p>
+        </div>
+        <span id="currentContextLabel" class="text-xs font-bold bg-emerald-950 border border-emerald-700 text-amber-200 px-3 py-1 rounded-full">
+          東場 南家 9巡目
+        </span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-emerald-800">
+        <table class="w-full text-left border-collapse min-w-[760px]">
+          <thead class="bg-emerald-950/90 text-emerald-300 text-xs">
+            <tr>
+              <th class="py-2.5 px-3 text-center w-14">順位</th>
+              <th class="py-2.5 px-3 text-center w-16">打牌</th>
+              <th class="py-2.5 px-3 text-center w-20">向聴数</th>
+              <th class="py-2.5 px-3 text-center w-20">受入</th>
+              <th class="py-2.5 px-3 text-right w-24">平均打点</th>
+              <th class="py-2.5 px-3 text-right w-24">期待値</th>
+              <th class="py-2.5 px-3 w-48">評価理由・内訳</th>
+              <th class="py-2.5 px-3">有効牌（残り枚数）</th>
+            </tr>
+          </thead>
+          <tbody id="rankingTableBody" class="divide-y divide-emerald-800/70 text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 自分の戦績サマリー -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="panel-glass rounded-xl p-3 text-center">
+        <div class="text-[11px] text-emerald-300">回答数</div>
+        <div id="statTotal" class="text-xl font-extrabold text-white mt-0.5">0</div>
+      </div>
+      <div class="panel-glass rounded-xl p-3 text-center">
+        <div class="text-[11px] text-emerald-300">1位（最善）率</div>
+        <div id="statBestRate" class="text-xl font-extrabold text-amber-300 mt-0.5">0%</div>
+      </div>
+      <div class="panel-glass rounded-xl p-3 text-center">
+        <div class="text-[11px] text-emerald-300">累計ポイント</div>
+        <div id="statPoints" class="text-xl font-extrabold text-white mt-0.5">0 pt</div>
+      </div>
+      <div class="panel-glass rounded-xl p-3 text-center">
+        <div class="text-[11px] text-emerald-300">現在の連続1位</div>
+        <div id="statStreak" class="text-xl font-extrabold text-emerald-300 mt-0.5">0 回</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- フッター -->
+  <footer class="mt-10 border-t border-emerald-800/80 bg-emerald-950/80 py-6 px-4 text-center text-xs text-emerald-300/80 space-y-2">
+    <div class="flex flex-wrap items-center justify-center gap-4">
+      <button id="openFeedbackBtn" class="hover:text-amber-300 underline underline-offset-4 cursor-pointer">
+        改善要望・コメントを送る
+      </button>
+      <button id="openPrivacyBtn" class="hover:text-amber-300 underline underline-offset-4 cursor-pointer">
+        プライバシーポリシー
+      </button>
+    </div>
+    <p>© 2026 麻雀 何切るシミュレーター（公開用）</p>
+  </footer>
+
+  <!-- モーダル: ニックネーム登録 -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-glass w-full max-w-md rounded-2xl p-5 shadow-2xl border border-amber-500/40 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold gold-gradient-text">ニックネーム登録</h3>
+        <button data-close="profileModal" class="text-emerald-300 hover:text-white text-xl font-bold px-2 cursor-pointer">×</button>
+      </div>
+      <p class="text-xs text-emerald-200 leading-relaxed">
+        メールアドレス・パスワードは不要です。好きなニックネーム（1〜12文字）を登録すると、<strong>ランダム良問</strong>の初回回答でポイントが記録され、ランキングに参加できます。
+      </p>
+      <div class="space-y-2">
+        <input id="nicknameInput" type="text" maxlength="12" placeholder="例：雀士タロウ" class="w-full bg-emerald-950 border border-emerald-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-white font-bold focus:outline-none" />
+        <p id="nicknameError" class="hidden text-xs text-rose-400 font-bold"></p>
+      </div>
+      <div class="text-[11px] text-emerald-300/90 bg-emerald-950/70 rounded-lg p-2.5 border border-emerald-800">
+        ・1位（最善手）：<strong>+10 pt</strong>（3連続でボーナス <strong>+5 pt</strong>）<br />
+        ・2位：<strong>+5 pt</strong><br />
+        ※ブラウザのデータ消去や端末変更時は引き継げません。
+      </div>
+      <div class="flex justify-end gap-2">
+        <button data-close="profileModal" class="px-4 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-emerald-100 text-xs font-bold cursor-pointer">閉じる</button>
+        <button id="saveNicknameBtn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 text-xs font-extrabold shadow cursor-pointer">登録して保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル: 全国ランキング -->
+  <div id="rankingModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-glass w-full max-w-lg rounded-2xl p-5 shadow-2xl border border-amber-500/40 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold gold-gradient-text">🏆 ランキング</h3>
+        <button data-close="rankingModal" class="text-emerald-300 hover:text-white text-xl font-bold px-2 cursor-pointer">×</button>
+      </div>
+
+      <div class="flex gap-2 border-b border-emerald-800 pb-3">
+        <button id="rankTabTotal" class="flex-1 py-2 rounded-xl bg-amber-500 text-emerald-950 font-extrabold text-xs cursor-pointer">
+          累計ランキング
+        </button>
+        <button id="rankTabWeekly" class="flex-1 py-2 rounded-xl bg-emerald-900 text-emerald-200 hover:bg-emerald-800 font-bold text-xs cursor-pointer">
+          週間ランキング
+        </button>
+      </div>
+
+      <div class="max-h-72 overflow-y-auto rounded-xl border border-emerald-800">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-emerald-950 text-emerald-300 sticky top-0">
+            <tr>
+              <th class="py-2 px-3 w-14 text-center">順位</th>
+              <th class="py-2 px-3">ニックネーム</th>
+              <th class="py-2 px-3 text-right">ポイント</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-emerald-800/70"></tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] text-emerald-300">
+        <span id="leaderboardNote">※ローカルデモモードで表示中（Firebase設定後に全国共有）</span>
+        <button id="refreshLeaderboardBtn" class="px-3 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-amber-200 font-bold cursor-pointer">更新</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル: 改善要望・コメント -->
+  <div id="feedbackModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-glass w-full max-w-md rounded-2xl p-5 shadow-2xl border border-amber-500/40 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold gold-gradient-text">改善要望・コメント</h3>
+        <button data-close="feedbackModal" class="text-emerald-300 hover:text-white text-xl font-bold px-2 cursor-pointer">×</button>
+      </div>
+      <p class="text-xs text-emerald-200 leading-relaxed">
+        「こんな問題が欲しい」「期待値計算への意見」「不具合報告」など、お気軽にコメントをお寄せください。
+      </p>
+      <div id="feedbackContentArea" class="bg-emerald-950/80 border border-emerald-800 rounded-xl p-3 text-xs text-emerald-200 space-y-3">
+        <p id="feedbackHint">※公開時にコード内の <code class="text-amber-300">GOOGLE_FORM_URL</code> にGoogleフォームのURLを設定すると、フォーム送信ボタンが有効になります。</p>
+        <a id="feedbackLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden block text-center py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-extrabold transition">
+          Googleフォームを開いて送信する ↗
+        </a>
+      </div>
+      <div class="flex justify-end">
+        <button data-close="feedbackModal" class="px-4 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-emerald-100 text-xs font-bold cursor-pointer">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル: プライバシーポリシー -->
+  <div id="privacyModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-glass w-full max-w-md rounded-2xl p-5 shadow-2xl border border-amber-500/40 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold gold-gradient-text">プライバシーポリシー</h3>
+        <button data-close="privacyModal" class="text-emerald-300 hover:text-white text-xl font-bold px-2 cursor-pointer">×</button>
+      </div>
+      <div class="text-xs text-emerald-200 leading-relaxed space-y-2 max-h-64 overflow-y-auto pr-1">
+        <p><strong>1. 取得する情報</strong><br />当サイトでは、メールアドレス・氏名などの個人情報は取得しません。ランキング参加時に任意で登録する「ニックネーム」およびスコア情報のみを保存します。</p>
+        <p><strong>2. 利用目的</strong><br />登録されたニックネーム・ポイントは、アプリ内のランキング表示および戦績管理の目的のみに利用します。</p>
+        <p><strong>3. アクセス解析・広告について</strong><br />当サイトではサービス改善のため、Cookieや類似技術を利用したアクセス解析ツール（Google Analytics / Cloudflare Web Analytics等）や第三者配信の広告サービスを利用する場合があります。</p>
+        <p><strong>4. 免責事項</strong><br />当サイトの期待値スコアは簡易的なシミュレーションモデルによる推定値であり、実際の麻雀における完全な最適解を保証するものではありません。</p>
+      </div>
+      <div class="flex justify-end">
+        <button data-close="privacyModal" class="px-4 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-emerald-100 text-xs font-bold cursor-pointer">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-950 border border-amber-400 text-amber-200 px-4 py-2 rounded-full shadow-2xl text-xs sm:text-sm font-bold"></div>
+
+  <!-- アプリケーション本体スクリプト -->
+  <script>
+    /**
+     * =========================================================
+     * 0. 公開用設定（Firebase / Googleフォーム）
+     * =========================================================
+     */
+    const GOOGLE_FORM_URL = "";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCkWwobYV5o8tHdF-8NW6nn0er6Zw33YCc",
+      authDomain: "mahjong-nanikiru-7adba.firebaseapp.com",
+      projectId: "mahjong-nanikiru-7adba",
+      storageBucket: "mahjong-nanikiru-7adba.firebasestorage.app",
+      messagingSenderId: "284986149229",
+      appId: "1:284986149229:web:c35ef78d48556e73e8f264"
+    };
+
+    const isFirebaseConfigured = Boolean(
+      FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId
+    );
+
+    /**
+     * =========================================================
+     * 1. 牌の基本定義・変換ユーティリティ
+     * =========================================================
+     */
+    const TILE_NAMES = [
+      '1m','2m','3m','4m','5m','6m','7m','8m','9m',
+      '1p','2p','3p','4p','5p','6p','7p','8p','9p',
+      '1s','2s','3s','4s','5s','6s','7s','8s','9s',
+      '1z','2z','3z','4z','5z','6z','7z'
+    ];
+
+    const KANJI_NUMS = ['','一','二','三','四','五','六','七','八','九'];
+    const HONOR_CHARS = {
+      '1z': '東', '2z': '南', '3z': '西', '4z': '北',
+      '5z': '白', '6z': '發', '7z': '中'
+    };
+
+    function codeToId(code) {
+      if (!code) return -1;
+      const numChar = code[0];
+      const suit = code[1];
+      const num = numChar === '0' ? 5 : parseInt(numChar, 10);
+      if (suit === 'm') return num - 1;
+      if (suit === 'p') return 9 + num - 1;
+      if (suit === 's') return 18 + num - 1;
+      if (suit === 'z') return 27 + num - 1;
+      return -1;
+    }
+
+    function idToCode(id) {
+      return TILE_NAMES[id] || '1m';
+    }
+
+    function isRed(code) {
+      return code && code[0] === '0';
+    }
+
+    function isYaochuId(id) {
+      return id >= 27 || id % 9 === 0 || id % 9 === 8;
+    }
+
+    function codeToLabel(code) {
+      if (!code) return '';
+      const suit = code[1];
+      const red = code[0] === '0';
+      const num = red ? 5 : parseInt(code[0], 10);
+      if (suit === 'm') return `${red ? '赤' : ''}${KANJI_NUMS[num]}萬`;
+      if (suit === 'p') return `${red ? '赤' : ''}${KANJI_NUMS[num]}筒`;
+      if (suit === 's') return `${red ? '赤' : ''}${KANJI_NUMS[num]}索`;
+      return HONOR_CHARS[code] || code;
+    }
+
+    function getDoraFromIndicator(indCode) {
+      const id = codeToId(indCode);
+      if (id < 0) return '1m';
+      if (id < 9) return TILE_NAMES[(id + 1) % 9];
+      if (id < 18) return TILE_NAMES[9 + ((id - 9 + 1) % 9)];
+      if (id < 27) return TILE_NAMES[18 + ((id - 18 + 1) % 9)];
+      if (id < 31) return TILE_NAMES[27 + ((id - 27 + 1) % 4)];
+      return TILE_NAMES[31 + ((id - 31 + 1) % 3)];
+    }
+
+    function sortHandCodes(hand) {
+      return [...hand].sort((a, b) => {
+        const ia = codeToId(a);
+        const ib = codeToId(b);
+        if (ia !== ib) return ia - ib;
+        return (isRed(a) ? -1 : 1) - (isRed(b) ? -1 : 1);
+      });
+    }
+
+    function shantenLabel(sh) {
+      if (sh === -1) return '和了';
+      if (sh === 0) return '聴牌';
+      return `${sh}向聴`;
+    }
+
+    /**
+     * =========================================================
+     * 2. SVG麻雀牌レンダラー（外部画像不使用）
+     * =========================================================
+     */
+    function createTileSVG(code) {
+      const numChar = code[0];
+      const suit = code[1];
+      const red = numChar === '0';
+      const num = red ? 5 : parseInt(numChar, 10);
+
+      if (suit === 'm') {
+        const topColor = red ? '#dc2626' : '#0f172a';
+        const bottomColor = '#dc2626';
+        return `
+          <svg viewBox="0 0 40 56" class="w-full h-full p-0.5">
+            <text x="20" y="23" text-anchor="middle" font-size="19" font-weight="900" fill="${topColor}">${KANJI_NUMS[num]}</text>
+            <text x="20" y="47" text-anchor="middle" font-size="21" font-weight="900" fill="${bottomColor}">萬</text>
+            ${red ? '<circle cx="33" cy="9" r="3" fill="#dc2626"/>' : ''}
+          </svg>
+        `;
+      }
+
+      if (suit === 'p') {
+        const cBlue = '#1d4ed8';
+        const cRed = '#dc2626';
+        const cGreen = '#15803d';
+        const pip = (cx, cy, r, col) =>
+          `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="#fff" stroke-width="0.9"/>
+           <circle cx="${cx}" cy="${cy}" r="${r * 0.42}" fill="#fff"/>
+           <circle cx="${cx}" cy="${cy}" r="${r * 0.18}" fill="${col}"/>`;
+        let body = '';
+        if (num === 1) {
+          body = `<circle cx="20" cy="28" r="14" fill="${cBlue}" stroke="${cRed}" stroke-width="1.8"/>
+                  <circle cx="20" cy="28" r="8" fill="${cRed}"/>
+                  <circle cx="20" cy="28" r="3.5" fill="#fff"/>`;
+        } else if (num === 2) {
+          body = pip(20, 17, 7, cGreen) + pip(20, 39, 7, cBlue);
+        } else if (num === 3) {
+          body = pip(11, 13, 5.8, cBlue) + pip(20, 28, 5.8, cRed) + pip(29, 43, 5.8, cGreen);
+        } else if (num === 4) {
+          body = pip(12, 16, 6, cBlue) + pip(28, 16, 6, cGreen) + pip(12, 40, 6, cGreen) + pip(28, 40, 6, cBlue);
+        } else if (num === 5) {
+          const col = red ? cRed : cBlue;
+          body = pip(11, 14, 5.4, red ? cRed : cBlue) + pip(29, 14, 5.4, red ? cRed : cGreen) +
+                 pip(20, 28, 5.4, cRed) +
+                 pip(11, 42, 5.4, red ? cRed : cGreen) + pip(29, 42, 5.4, col);
+        } else if (num === 6) {
+          body = pip(12, 12, 5.2, cGreen) + pip(28, 12, 5.2, cGreen) +
+                 pip(12, 28, 5.2, cRed) + pip(28, 28, 5.2, cRed) +
+                 pip(12, 44, 5.2, cRed) + pip(28, 44, 5.2, cRed);
+        } else if (num === 7) {
+          body = pip(10, 11, 4.4, cGreen) + pip(20, 15, 4.4, cGreen) + pip(30, 19, 4.4, cGreen) +
+                 pip(12, 32, 4.6, cRed) + pip(28, 32, 4.6, cRed) +
+                 pip(12, 45, 4.6, cRed) + pip(28, 45, 4.6, cRed);
+        } else if (num === 8) {
+          body = pip(12, 10, 4.4, cBlue) + pip(28, 10, 4.4, cBlue) +
+                 pip(12, 22, 4.4, cBlue) + pip(28, 22, 4.4, cBlue) +
+                 pip(12, 34, 4.4, cBlue) + pip(28, 34, 4.4, cBlue) +
+                 pip(12, 46, 4.4, cBlue) + pip(28, 46, 4.4, cBlue);
+        } else if (num === 9) {
+          body = pip(10, 12, 4.4, cBlue) + pip(20, 12, 4.4, cBlue) + pip(30, 12, 4.4, cBlue) +
+                 pip(10, 28, 4.4, cRed) + pip(20, 28, 4.4, cRed) + pip(30, 28, 4.4, cRed) +
+                 pip(10, 44, 4.4, cGreen) + pip(20, 44, 4.4, cGreen) + pip(30, 44, 4.4, cGreen);
+        }
+        return `<svg viewBox="0 0 40 56" class="w-full h-full p-0.5">${body}</svg>`;
+      }
+
+      if (suit === 's') {
+        const g = red ? '#dc2626' : '#15803d';
+        const r = '#dc2626';
+        const stick = (x, y, h, col) =>
+          `<rect x="${x - 2.3}" y="${y}" width="4.6" height="${h}" rx="2.2" fill="${col}"/>
+           <line x1="${x - 2.3}" y1="${y + h / 2}" x2="${x + 2.3}" y2="${y + h / 2}" stroke="#fff" stroke-width="0.9"/>`;
+        const diagStick = (x1, y1, x2, y2, col) =>
+          `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="4.4" stroke-linecap="round"/>
+           <line x1="${(x1 + x2) / 2 - 2.2}" y1="${(y1 + y2) / 2}" x2="${(x1 + x2) / 2 + 2.2}" y2="${(y1 + y2) / 2}" stroke="#fff" stroke-width="1"/>`;
+        let body = '';
+        if (num === 1) {
+          body = `<circle cx="20" cy="28" r="11" fill="#15803d"/>
+                  <path d="M12 28 Q20 14 28 28 Q20 42 12 28 Z" fill="#dc2626"/>
+                  <circle cx="20" cy="25" r="3" fill="#fde047"/>
+                  <text x="20" y="48" text-anchor="middle" font-size="9" font-weight="900" fill="#15803d">鳥</text>`;
+        } else if (num === 2) {
+          body = stick(20, 7, 18, g) + stick(20, 31, 18, g);
+        } else if (num === 3) {
+          body = stick(20, 7, 18, g) + stick(12, 31, 18, g) + stick(28, 31, 18, g);
+        } else if (num === 4) {
+          body = stick(12, 7, 18, g) + stick(28, 7, 18, g) + stick(12, 31, 18, g) + stick(28, 31, 18, g);
+        } else if (num === 5) {
+          body = stick(10, 7, 18, g) + stick(30, 7, 18, g) + stick(20, 19, 18, r) + stick(10, 31, 18, g) + stick(30, 31, 18, g);
+        } else if (num === 6) {
+          body = stick(10, 7, 18, g) + stick(20, 7, 18, g) + stick(30, 7, 18, g) +
+                 stick(10, 31, 18, g) + stick(20, 31, 18, g) + stick(30, 31, 18, g);
+        } else if (num === 7) {
+          body = stick(20, 4, 14, r) +
+                 stick(10, 21, 14, g) + stick(20, 21, 14, g) + stick(30, 21, 14, g) +
+                 stick(10, 38, 14, g) + stick(20, 38, 14, g) + stick(30, 38, 14, g);
+        } else if (num === 8) {
+          // 八索（W / M の斜め交差デザイン）
+          body =
+            stick(8, 7, 17, g) +
+            diagStick(14, 9, 19, 22, g) +
+            diagStick(26, 9, 21, 22, g) +
+            stick(32, 7, 17, g) +
+            stick(8, 32, 17, g) +
+            diagStick(14, 47, 19, 34, g) +
+            diagStick(26, 47, 21, 34, g) +
+            stick(32, 32, 17, g);
+        } else if (num === 9) {
+          // 九索（左:緑・中:赤・右:緑）
+          body = stick(10, 4, 14, g) + stick(20, 4, 14, r) + stick(30, 4, 14, g) +
+                 stick(10, 21, 14, g) + stick(20, 21, 14, r) + stick(30, 21, 14, g) +
+                 stick(10, 38, 14, g) + stick(20, 38, 14, r) + stick(30, 38, 14, g);
+        }
+        return `<svg viewBox="0 0 40 56" class="w-full h-full p-0.5">${body}</svg>`;
+      }
+
+      // 字牌
+      const ch = HONOR_CHARS[code] || '?';
+      if (code === '5z') {
+        return `
+          <svg viewBox="0 0 40 56" class="w-full h-full p-1">
+            <rect x="6" y="7" width="28" height="42" rx="3" fill="none" stroke="#94a3b8" stroke-width="2.2"/>
+          </svg>
+        `;
+      }
+      const color = code === '6z' ? '#15803d' : (code === '7z' ? '#dc2626' : '#0f172a');
+      return `
+        <svg viewBox="0 0 40 56" class="w-full h-full p-0.5">
+          <text x="20" y="38" text-anchor="middle" font-size="27" font-weight="900" fill="${color}">${ch}</text>
+        </svg>
+      `;
+    }
+
+    function createTileElement(code, size = 'lg', onClick = null) {
+      const el = document.createElement('div');
+      el.className = `mj-tile mj-tile-${size}${isRed(code) ? ' red-glow' : ''}`;
+      el.innerHTML = createTileSVG(code);
+      if (onClick) el.addEventListener('click', onClick);
+      return el;
+    }
+
+    /**
+     * =========================================================
+     * 3. 向聴数計算エンジン（一般手・七対子・国士無双）
+     * =========================================================
+     */
+    function calcChiitoitsuShanten(counts) {
+      let pairs = 0;
+      let kinds = 0;
+      for (let i = 0; i < 34; i++) {
+        if (counts[i] > 0) kinds++;
+        if (counts[i] >= 2) pairs++;
+      }
+      return 6 - pairs + Math.max(0, 7 - kinds);
+    }
+
+    function calcKokushiShanten(counts) {
+      const yaochu = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+      let kinds = 0;
+      let hasPair = false;
+      for (const id of yaochu) {
+        if (counts[id] > 0) kinds++;
+        if (counts[id] >= 2) hasPair = true;
+      }
+      return 13 - kinds - (hasPair ? 1 : 0);
+    }
+
+    function calcStandardShanten(counts) {
+      let best = 8;
+      const c = counts.slice();
+
+      function dfs(pos, mentsu, taatsu, hasHead) {
+        let sh = 8 - 2 * mentsu - taatsu - (hasHead ? 1 : 0);
+        if (mentsu + taatsu > 4) sh += (mentsu + taatsu - 4);
+        if (sh < best) best = sh;
+        if (best <= -1) return;
+
+        while (pos < 34 && c[pos] === 0) pos++;
+        if (pos >= 34) return;
+
+        if (c[pos] >= 3) {
+          c[pos] -= 3;
+          dfs(pos, mentsu + 1, taatsu, hasHead);
+          c[pos] += 3;
+        }
+        if (pos < 27 && pos % 9 <= 6 && c[pos + 1] > 0 && c[pos + 2] > 0) {
+          c[pos]--; c[pos + 1]--; c[pos + 2]--;
+          dfs(pos, mentsu + 1, taatsu, hasHead);
+          c[pos]++; c[pos + 1]++; c[pos + 2]++;
+        }
+        if (!hasHead && c[pos] >= 2) {
+          c[pos] -= 2;
+          dfs(pos, mentsu, taatsu, true);
+          c[pos] += 2;
+        }
+        if (mentsu + taatsu < 4 && c[pos] >= 2) {
+          c[pos] -= 2;
+          dfs(pos, mentsu, taatsu + 1, hasHead);
+          c[pos] += 2;
+        }
+        if (mentsu + taatsu < 4 && pos < 27 && pos % 9 <= 7 && c[pos + 1] > 0) {
+          c[pos]--; c[pos + 1]--;
+          dfs(pos, mentsu, taatsu + 1, hasHead);
+          c[pos]++; c[pos + 1]++;
+        }
+        if (mentsu + taatsu < 4 && pos < 27 && pos % 9 <= 6 && c[pos + 2] > 0) {
+          c[pos]--; c[pos + 2]--;
+          dfs(pos, mentsu, taatsu + 1, hasHead);
+          c[pos]++; c[pos + 2]++;
+        }
+        const save = c[pos];
+        c[pos] = 0;
+        dfs(pos + 1, mentsu, taatsu, hasHead);
+        c[pos] = save;
+      }
+
+      dfs(0, 0, 0, false);
+      return best;
+    }
+
+    function calculateShanten(counts) {
+      const std = calcStandardShanten(counts);
+      const chi = calcChiitoitsuShanten(counts);
+      const kok = calcKokushiShanten(counts);
+      return {
+        shanten: Math.min(std, chi, kok),
+        std,
+        chi,
+        kok
+      };
+    }
+
+    /**
+     * =========================================================
+     * 4. 厳密な実和了形分解・打点推定・期待値計算エンジン
+     * =========================================================
+     */
+    function getContext() {
+      return {
+        round: document.getElementById('roundSelect').value,
+        seat: document.getElementById('seatSelect').value,
+        turn: parseInt(document.getElementById('turnSelect').value, 10)
+      };
+    }
+
+    function hanToPoints(han, isDealer) {
+      const roundedHan = Math.min(13, Math.max(1, han));
+      let basePoints = 1300;
+      if (roundedHan < 2) basePoints = 1300 + (roundedHan - 1) * 1300;
+      else if (roundedHan < 3) basePoints = 2600 + (roundedHan - 2) * 2600;
+      else if (roundedHan < 4) basePoints = 5200 + (roundedHan - 3) * 2800;
+      else if (roundedHan < 5) basePoints = 8000;
+      else if (roundedHan < 6) basePoints = 8000 + (roundedHan - 5) * 4000;
+      else if (roundedHan < 8) basePoints = 12000;
+      else if (roundedHan < 11) basePoints = 16000;
+      else if (roundedHan < 13) basePoints = 24000;
+      else basePoints = 32000;
+
+      const finalValue = Math.round((basePoints * (isDealer ? 1.5 : 1.0)) / 100) * 100;
+      return Math.min(isDealer ? 48000 : 32000, Math.max(isDealer ? 2000 : 1300, finalValue));
+    }
+
+    /**
+     * 14枚の通常和了形（4面子1雀頭）の全分解を列挙
+     */
+    function findStandardDecompositions(counts14) {
+      const results = [];
+      const c = counts14.slice();
+
+      function extractMentsu(pos, mentsuList, headId) {
+        while (pos < 34 && c[pos] === 0) pos++;
+        if (pos >= 34) {
+          if (mentsuList.length === 4) {
+            results.push({ head: headId, mentsu: mentsuList.slice() });
+          }
+          return;
+        }
+        // 刻子
+        if (c[pos] >= 3) {
+          c[pos] -= 3;
+          mentsuList.push({ type: 'koutsu', id: pos });
+          extractMentsu(pos, mentsuList, headId);
+          mentsuList.pop();
+          c[pos] += 3;
+        }
+        // 順子
+        if (pos < 27 && pos % 9 <= 6 && c[pos + 1] > 0 && c[pos + 2] > 0) {
+          c[pos]--; c[pos + 1]--; c[pos + 2]--;
+          mentsuList.push({ type: 'shuntsu', id: pos });
+          extractMentsu(pos, mentsuList, headId);
+          mentsuList.pop();
+          c[pos]++; c[pos + 1]++; c[pos + 2]++;
+        }
+      }
+
+      for (let h = 0; h < 34; h++) {
+        if (c[h] >= 2) {
+          c[h] -= 2;
+          extractMentsu(0, [], h);
+          c[h] += 2;
+        }
+      }
+      return results;
+    }
+
+    /**
+     * 聴牌時：13枚＋有効牌1枚（14枚）の実和了形を厳密に評価する
+     */
+    function evaluateExactWinHand(hand13, winId, doraCode, ctx) {
+      const doraId = codeToId(doraCode);
+      const isDealer = ctx.seat === 'E';
+      const windMap = { E: 27, S: 28, W: 29, N: 30 };
+      const roundWindId = windMap[ctx.round];
+      const seatWindId = windMap[ctx.seat];
+      const isYakuhaiHead = (id) => id === roundWindId || id === seatWindId || id >= 31;
+
+      const counts14 = new Array(34).fill(0);
+      let redCount = 0;
+      for (const c of hand13) {
+        counts14[codeToId(c)]++;
+        if (isRed(c)) redCount++;
+      }
+      counts14[winId]++;
+
+      const doraCount = counts14[doraId];
+
+      // 14枚全体で確定する役（断么九・清一色・混一色）
+      let hasYaochu = false;
+      const suitCounts = [0, 0, 0, 0];
+      for (let i = 0; i < 34; i++) {
+        if (counts14[i] === 0) continue;
+        if (isYaochuId(i)) hasYaochu = true;
+        if (i < 9) suitCounts[0] += counts14[i];
+        else if (i < 18) suitCounts[1] += counts14[i];
+        else if (i < 27) suitCounts[2] += counts14[i];
+        else suitCounts[3] += counts14[i];
+      }
+
+      const activeSuits = (suitCounts[0] > 0 ? 1 : 0) + (suitCounts[1] > 0 ? 1 : 0) + (suitCounts[2] > 0 ? 1 : 0);
+      const isChinitsu = activeSuits === 1 && suitCounts[3] === 0;
+      const isHonitsu = activeSuits === 1 && suitCounts[3] > 0;
+      const isTanyao = !hasYaochu;
+
+      const decomps = findStandardDecompositions(counts14);
+      const isChiitoitsu = calcChiitoitsuShanten(counts14) === -1;
+
+      let bestHan = 0;
+      let bestReasons = [];
+
+      // 通常手（4面子1雀頭）の各分解を評価
+      for (const d of decomps) {
+        let han = 1.5 + doraCount + redCount; // 門前立直・ツモ基本
+        const reasons = ['立直・ツモ基本'];
+        if (doraCount > 0) reasons.push(`ドラ×${doraCount}`);
+        if (redCount > 0) reasons.push(`赤ドラ×${redCount}`);
+
+        if (isChinitsu) { han += 6; reasons.push('清一色'); }
+        else if (isHonitsu) { han += 3; reasons.push('混一色'); }
+
+        if (isTanyao) { han += 1; reasons.push('断么九'); }
+
+        // 役牌刻子
+        let yakuhaiCount = 0;
+        for (const m of d.mentsu) {
+          if (m.type === 'koutsu') {
+            if (m.id === roundWindId) yakuhaiCount++;
+            if (m.id === seatWindId) yakuhaiCount++;
+            if (m.id >= 31) yakuhaiCount++;
+          }
+        }
+        if (yakuhaiCount > 0) {
+          han += yakuhaiCount;
+          reasons.push(`役牌×${yakuhaiCount}`);
+        }
+
+        // 平和（4順子 + 役牌でない雀頭 + 両面待ち）
+        const allShuntsu = d.mentsu.every(m => m.type === 'shuntsu');
+        if (allShuntsu && !isYakuhaiHead(d.head)) {
+          const isRyanmen = d.mentsu.some(m => {
+            const num = m.id % 9;
+            const winAtLow = (winId === m.id && num !== 6);        // 7-8-9の7待ち(辺張)は除外
+            const winAtHigh = (winId === m.id + 2 && num !== 0);   // 1-2-3の3待ち(辺張)は除外
+            return winAtLow || winAtHigh;
+          });
+          if (isRyanmen) {
+            han += 1;
+            reasons.push('平和');
+          }
+        }
+
+        // 一盃口 / 二盃口
+        const shuntsuMap = {};
+        for (const m of d.mentsu) {
+          if (m.type === 'shuntsu') shuntsuMap[m.id] = (shuntsuMap[m.id] || 0) + 1;
+        }
+        let iipeikoPairs = 0;
+        for (const k in shuntsuMap) {
+          iipeikoPairs += Math.floor(shuntsuMap[k] / 2);
+        }
+        if (iipeikoPairs === 2) { han += 3; reasons.push('二盃口'); }
+        else if (iipeikoPairs === 1) { han += 1; reasons.push('一盃口'); }
+
+        if (han > bestHan) {
+          bestHan = han;
+          bestReasons = reasons;
+        }
+      }
+
+      // 七対子の評価
+      if (isChiitoitsu) {
+        let han = 1.5 + 2 + doraCount + redCount;
+        const reasons = ['立直・ツモ基本', '七対子'];
+        if (doraCount > 0) reasons.push(`ドラ×${doraCount}`);
+        if (redCount > 0) reasons.push(`赤ドラ×${redCount}`);
+        if (isChinitsu) { han += 6; reasons.push('清一色'); }
+        else if (isHonitsu) { han += 3; reasons.push('混一色'); }
+        if (isTanyao) { han += 1; reasons.push('断么九'); }
+
+        if (han > bestHan) {
+          bestHan = han;
+          bestReasons = reasons;
+        }
+      }
+
+      // 万一分解できない特殊形（国士無双など）
+      if (bestHan === 0) {
+        if (calcKokushiShanten(counts14) === -1) {
+          return { points: isDealer ? 48000 : 32000, reasons: ['国士無双'] };
+        }
+        bestHan = 1.5 + doraCount + redCount;
+        bestReasons = ['立直・ツモ基本'];
+        if (doraCount > 0) bestReasons.push(`ドラ×${doraCount}`);
+        if (redCount > 0) bestReasons.push(`赤ドラ×${redCount}`);
+      }
+
+      return {
+        points: hanToPoints(bestHan, isDealer),
+        reasons: bestReasons
+      };
+    }
+
+    /**
+     * 打点推定（聴牌時は実和了形の加重平均、1〜2向聴時は厳密な見込み判定）
+     */
+    function estimateAverageValue(handAfterDiscard, doraCode, shanten, ukeire, ctx) {
+      const isDealer = ctx.seat === 'E';
+
+      // 【1】聴牌時（shanten === 0）は全有効牌の実和了形から加重平均を算出
+      if (shanten === 0 && ukeire && ukeire.length > 0) {
+        let weightedPoints = 0;
+        let totalWeight = 0;
+        const reasonWeightMap = {};
+
+        for (const u of ukeire) {
+          const res = evaluateExactWinHand(handAfterDiscard, u.id, doraCode, ctx);
+          weightedPoints += res.points * u.count;
+          totalWeight += u.count;
+          for (const r of res.reasons) {
+            reasonWeightMap[r] = (reasonWeightMap[r] || 0) + u.count;
+          }
+        }
+
+        const avgValue = Math.round((weightedPoints / Math.max(1, totalWeight)) / 100) * 100;
+        const reasons = [];
+        // 成立割合が高い役・ドラを理由バッジとして採用
+        for (const [r, w] of Object.entries(reasonWeightMap)) {
+          if (r === '立直・ツモ基本' || w >= totalWeight * 0.4) {
+            reasons.push(r);
+          } else if (w > 0 && !r.startsWith('ドラ') && !r.startsWith('赤ドラ')) {
+            reasons.push(`${r}(一部)`);
+          }
+        }
+        return { avgValue, reasons };
+      }
+
+      // 【2】1向聴・2向聴以上の厳密な見込み判定
+      const doraId = codeToId(doraCode);
+      const counts = new Array(34).fill(0);
+      let yaochuCount = 0;
+      const suitCounts = [0, 0, 0, 0];
+
+      for (const code of handAfterDiscard) {
+        const id = codeToId(code);
+        counts[id]++;
+        if (isYaochuId(id)) yaochuCount++;
+        if (id < 9) suitCounts[0]++;
+        else if (id < 18) suitCounts[1]++;
+        else if (id < 27) suitCounts[2]++;
+        else suitCounts[3]++;
+      }
+
+      // 順子＋雀頭に分解できない「完全な暗刻固定」があるかを判定
+      let hasFixedKoutsu = false;
+      for (let i = 0; i < 34; i++) {
+        if (counts[i] < 3) continue;
+        // 字牌の3枚以上は必ず暗刻固定
+        if (i >= 27) {
+          hasFixedKoutsu = true;
+          break;
+        }
+        // 数牌の3枚以上：周囲の牌と順子（または隣接順子系ブロック）に分解して2枚以下にできるか確認
+        const temp = counts.slice();
+        const num = i % 9;
+        // 1) 完成順子として抜けるだけ抜く（n-2,n-1,n / n-1,n,n+1 / n,n+1,n+2）
+        const patterns = [];
+        if (num >= 2) patterns.push([i - 2, i - 1, i]);
+        if (num >= 1 && num <= 7) patterns.push([i - 1, i, i + 1]);
+        if (num <= 6) patterns.push([i, i + 1, i + 2]);
+
+        for (const [a, b, c] of patterns) {
+          while (temp[i] > 2 && temp[a] > 0 && temp[b] > 0 && temp[c] > 0) {
+            temp[a]--; temp[b]--; temp[c]--;
+          }
+        }
+        // 2) それでも3枚残っている場合、隣接牌（両面・辺張ターツ）と組んで順子化できるか確認（4枚持ちは暗刻固定扱い）
+        if (temp[i] === 3) {
+          const hasAdj = (num >= 1 && temp[i - 1] > 0) || (num <= 7 && temp[i + 1] > 0);
+          if (!hasAdj) {
+            hasFixedKoutsu = true;
+            break;
+          }
+        } else if (temp[i] >= 4) {
+          hasFixedKoutsu = true;
+          break;
+        }
+      }
+
+      // ドラ・赤ドラの孤立判定（完全孤立したドラは聴牌時に切られやすいため +0.3翻 に割引）
+      let activeDoraCount = 0;
+      let activeRedCount = 0;
+      let isolatedDoraCount = 0;
+      let doraHan = 0;
+
+      for (const code of handAfterDiscard) {
+        const id = codeToId(code);
+        const isolated = isCompletelyIsolated(code, counts);
+        if (id === doraId) {
+          if (isolated) {
+            isolatedDoraCount++;
+            doraHan += 0.3;
+          } else {
+            activeDoraCount++;
+            doraHan += 1.0;
+          }
+        }
+        if (isRed(code)) {
+          if (isolated) {
+            isolatedDoraCount++;
+            doraHan += 0.3;
+          } else {
+            activeRedCount++;
+            doraHan += 1.0;
+          }
+        }
+      }
+
+      const reasons = ['立直・ツモ基本'];
+      let han = 1.5 + doraHan;
+
+      if (activeDoraCount > 0) reasons.push(`ドラ×${activeDoraCount}`);
+      if (activeRedCount > 0) reasons.push(`赤ドラ×${activeRedCount}`);
+      if (isolatedDoraCount > 0) reasons.push('孤立ドラ(割引)');
+
+      // 断么九見込みの厳密化
+      // 1・9・字牌が0枚なら確定見込。1枚の場合は、その牌が孤立1枚のみ（対子・暗刻・面子の一部でない）場合だけ見込を付与。2枚以上は絶対に付与しない。
+      if (yaochuCount === 0) {
+        han += 0.9;
+        reasons.push('断么九');
+      } else if (yaochuCount === 1) {
+        let yaochuIsIsolated = true;
+        for (let i = 0; i < 34; i++) {
+          if (counts[i] > 0 && isYaochuId(i)) {
+            if (counts[i] >= 2) {
+              yaochuIsIsolated = false;
+            } else if (i < 27) {
+              const num = i % 9;
+              if (num === 0 && (counts[i + 1] > 0 || counts[i + 2] > 0)) yaochuIsIsolated = false;
+              if (num === 8 && (counts[i - 1] > 0 || counts[i - 2] > 0)) yaochuIsIsolated = false;
+            }
+          }
+        }
+        if (yaochuIsIsolated) {
+          han += 0.35;
+          reasons.push('断么九見込');
+        }
+      }
+
+      // 役牌（対子2枚・暗刻3枚以上のみ評価、孤立1枚は打点ボーナスなし）
+      const windMap = { E: 27, S: 28, W: 29, N: 30 };
+      const yakuhaiTargets = [windMap[ctx.round], windMap[ctx.seat], 31, 32, 33];
+      let yakuhaiPairCount = 0;
+      let yakuhaiPonCount = 0;
+      const checkedZ = new Set();
+      for (const zId of yakuhaiTargets) {
+        if (checkedZ.has(zId)) continue;
+        checkedZ.add(zId);
+        if (counts[zId] >= 3) {
+          han += 1.0;
+          yakuhaiPonCount++;
+        } else if (counts[zId] === 2) {
+          han += 0.85;
+          yakuhaiPairCount++;
+        }
+      }
+      if (yakuhaiPonCount > 0) reasons.push(`役牌暗刻×${yakuhaiPonCount}`);
+      if (yakuhaiPairCount > 0) reasons.push(`役牌対子×${yakuhaiPairCount}`);
+
+      // 染め手見込みの厳密化
+      // 他の数牌が2枚以上ある場合は絶対に染め手見込みを付与しない
+      const maxSuit = Math.max(suitCounts[0], suitCounts[1], suitCounts[2]);
+      const otherSuitTiles = (suitCounts[0] + suitCounts[1] + suitCounts[2]) - maxSuit;
+      if (otherSuitTiles === 0 && shanten <= 2) {
+        if (suitCounts[3] === 0) {
+          han += 3.0;
+          reasons.push('清一色見込');
+        } else {
+          han += 1.8;
+          reasons.push('混一色見込');
+        }
+      } else if (otherSuitTiles === 1 && shanten <= 2 && maxSuit + suitCounts[3] >= 12) {
+        han += 0.7;
+        reasons.push('混一色寄り');
+      }
+
+      // 平和見込みの厳密化（完全な暗刻固定あり・役牌対子/暗刻あり・字牌ありは絶対に付与しない）
+      if (!hasFixedKoutsu && suitCounts[3] === 0 && yakuhaiPairCount === 0 && yakuhaiPonCount === 0 && shanten <= 1) {
+        han += 0.35;
+        reasons.push('平和見込');
+      }
+
+      return {
+        avgValue: hanToPoints(han, isDealer),
+        reasons
+      };
+    }
+
+    function evaluateAllDiscards(hand14, doraIndicator, ctx) {
+      const doraCode = getDoraFromIndicator(doraIndicator);
+      const baseCounts = new Array(34).fill(0);
+      for (const c of hand14) baseCounts[codeToId(c)]++;
+      const indId = codeToId(doraIndicator);
+
+      const seenCodes = new Set();
+      const candidates = [];
+
+      for (let i = 0; i < hand14.length; i++) {
+        const discardCode = hand14[i];
+        if (seenCodes.has(discardCode)) continue;
+        seenCodes.add(discardCode);
+
+        const discardId = codeToId(discardCode);
+        const remainHand = hand14.slice(0, i).concat(hand14.slice(i + 1));
+        const counts = baseCounts.slice();
+        counts[discardId]--;
+
+        const shInfo = calculateShanten(counts);
+        const sh = shInfo.shanten;
+
+        // 有効牌の算出
+        const ukeire = [];
+        let totalUkeire = 0;
+        for (let drawId = 0; drawId < 34; drawId++) {
+          const left = 4 - baseCounts[drawId] - (drawId === indId ? 1 : 0);
+          if (left <= 0) continue;
+          counts[drawId]++;
+          const nextSh = calculateShanten(counts).shanten;
+          counts[drawId]--;
+          if (nextSh < sh) {
+            ukeire.push({ id: drawId, code: idToCode(drawId), count: left });
+            totalUkeire += left;
+          }
+        }
+
+        const valResult = estimateAverageValue(remainHand, doraCode, sh, ukeire, ctx);
+
+        const turnFactor = ctx.turn === 5 ? 1.15 : (ctx.turn === 9 ? 1.0 : 0.72);
+        const shantenFactor =
+          sh <= -1 ? 1.0 :
+          sh === 0 ? 0.58 :
+          sh === 1 ? 0.30 :
+          sh === 2 ? 0.14 :
+          sh === 3 ? 0.055 : 0.02;
+
+        // 聴牌時は待ち枚数の差（3枚単騎 vs 11枚多面張）が和了率にしっかり効くようカーブを調整
+        const ukeireRate = sh === 0
+          ? Math.min(1, totalUkeire / 16)
+          : Math.min(1, totalUkeire / 38);
+        const baseWinProb = Math.min(
+          0.88,
+          shantenFactor * (sh === 0 ? (0.28 + 1.05 * ukeireRate) : (0.45 + 0.95 * ukeireRate)) * turnFactor
+        );
+
+        candidates.push({
+          discardCode,
+          discardId,
+          shanten: sh,
+          shantenInfo: shInfo,
+          ukeire,
+          totalUkeire,
+          avgValue: valResult.avgValue,
+          reasons: [...valResult.reasons],
+          doraNearBonus: 0,
+          isShantenBack: false,
+          winProb: baseWinProb,
+          evScore: 0,
+          rank: 1
+        });
+      }
+
+      const minShanten = candidates.reduce((min, c) => Math.min(min, c.shanten), 99);
+      const doraId = codeToId(doraCode);
+      const doraIsSuit = doraId >= 0 && doraId < 27;
+      const doraSuit = doraIsSuit ? Math.floor(doraId / 9) : -1;
+      const doraNum = doraIsSuit ? doraId % 9 : -1;
+
+      for (const c of candidates) {
+        const shantenDiff = Math.max(0, c.shanten - minShanten);
+        if (shantenDiff > 0) {
+          c.isShantenBack = true;
+          c.reasons.push('向聴戻しペナルティ');
+        }
+        const penalty = Math.pow(0.35, shantenDiff);
+        c.winProb = c.winProb * penalty;
+
+        // ドラそば保持ボーナス（±1: +12pt/枚、±2: +6pt/枚、上限35pt）
+        let doraNearBonus = 0;
+        if (doraIsSuit) {
+          const remainCounts = baseCounts.slice();
+          remainCounts[c.discardId]--;
+          for (let offset = -2; offset <= 2; offset++) {
+            if (offset === 0) continue;
+            const n = doraNum + offset;
+            if (n < 0 || n > 8) continue;
+            const nearId = doraSuit * 9 + n;
+            if (remainCounts[nearId] > 0) {
+              doraNearBonus += (Math.abs(offset) === 1 ? 12 : 6) * remainCounts[nearId];
+            }
+          }
+          doraNearBonus = Math.min(35, doraNearBonus);
+        }
+        c.doraNearBonus = doraNearBonus;
+        if (doraNearBonus > 0) {
+          c.reasons.push(`ドラそば保持(+${doraNearBonus})`);
+        }
+
+        c.evScore = Math.round(c.avgValue * c.winProb + doraNearBonus);
+      }
+
+      candidates.sort((a, b) => {
+        if (b.evScore !== a.evScore) return b.evScore - a.evScore;
+        if (a.shanten !== b.shanten) return a.shanten - b.shanten;
+        if (b.totalUkeire !== a.totalUkeire) return b.totalUkeire - a.totalUkeire;
+        if (b.avgValue !== a.avgValue) return b.avgValue - a.avgValue;
+        return a.discardId - b.discardId;
+      });
+
+      for (let i = 0; i < candidates.length; i++) {
+        if (i === 0) candidates[i].rank = 1;
+        else if (candidates[i].evScore === candidates[i - 1].evScore) candidates[i].rank = candidates[i - 1].rank;
+        else candidates[i].rank = i + 1;
+      }
+
+      return { candidates, doraCode };
+    }
+
+    /**
+     * 1位と2位の比較解説文を自動生成
+     */
+    function buildTopComparisonExplanation(candidates) {
+      if (!candidates || candidates.length === 0) return '';
+      const first = candidates[0];
+      const firstLabel = codeToLabel(first.discardCode);
+
+      if (candidates.length === 1) {
+        return `候補は「${firstLabel}」切り（期待値スコア ${first.evScore.toLocaleString()}）のみです。`;
+      }
+
+      const second = candidates[1];
+      const secondLabel = codeToLabel(second.discardCode);
+      const scoreDiff = first.evScore - second.evScore;
+      const ukeireDiff = first.totalUkeire - second.totalUkeire;
+      const valDiff = first.avgValue - second.avgValue;
+      const parts = [];
+
+      if (first.rank === second.rank) {
+        parts.push(`「${firstLabel}」切りと「${secondLabel}」切りは期待値スコアが同点（${first.evScore.toLocaleString()}）の同率1位です。`);
+      } else {
+        parts.push(`1位「${firstLabel}」切り（${first.evScore.toLocaleString()}）は、2位「${secondLabel}」切り（${second.evScore.toLocaleString()}）より期待値スコアが +${scoreDiff.toLocaleString()} 上回っています。`);
+      }
+
+      if (ukeireDiff > 0) {
+        parts.push(`有効牌が ${first.totalUkeire}枚 vs ${second.totalUkeire}枚 と「+${ukeireDiff}枚」広いのが大きな強みです。`);
+      } else if (ukeireDiff < 0) {
+        parts.push(`受入枚数は ${Math.abs(ukeireDiff)}枚 少ないものの、打点面やドラそばの評価で逆転しています。`);
+      } else {
+        parts.push(`受入枚数はどちらも ${first.totalUkeire}枚 で同じです。`);
+      }
+
+      if (valDiff > 0) {
+        const diffReasons = first.reasons.filter(r =>
+          !second.reasons.includes(r) &&
+          !r.startsWith('ドラそば保持') &&
+          r !== '向聴戻しペナルティ' &&
+          r !== '立直・ツモ基本' &&
+          r !== '孤立ドラ(割引)'
+        );
+        const secondHasIsoDora = second.reasons.includes('孤立ドラ(割引)') && !first.reasons.includes('孤立ドラ(割引)');
+        if (secondHasIsoDora) diffReasons.push(`「${secondLabel}」切りは孤立ドラ割引`);
+        const factorText = diffReasons.length > 0 ? `（要因: ${diffReasons.join('・')}）` : '';
+        parts.push(`平均打点が ${first.avgValue.toLocaleString()}点 vs ${second.avgValue.toLocaleString()}点 と「+${valDiff.toLocaleString()}点」高いです${factorText}。`);
+      } else if (valDiff < 0) {
+        parts.push(`平均打点は ${Math.abs(valDiff).toLocaleString()}点 低いですが、和了率やスピード面が勝っています。`);
+      }
+
+      if (second.isShantenBack && !first.isShantenBack) {
+        parts.push(`「${secondLabel}」切りは向聴戻しになりペナルティが発生します。`);
+      }
+
+      const nearDiff = first.doraNearBonus - second.doraNearBonus;
+      if (nearDiff > 0) {
+        parts.push(`ドラ周辺の牌を手元に残している点もプラス評価（+${nearDiff}）されています。`);
+      }
+
+      return parts.join(' ');
+    }
+
+    /**
+     * =========================================================
+     * 5. 定番プリセット問題 & ランダム良問ジェネレーター
+     * =========================================================
+     */
+    const PRESETS = [
+      {
+        title: '定番① 亜両面＋ターツ過多（6ブロック選択）',
+        desc: '向聴数を戻さずに受け入れ最大・打点を両立させる打牌は？',
+        hand: ['2m','3m','4m','4m','5m','6m','3p','4p','6p','7p','2s','3s','7s','8s'],
+        dora: '5m', round: 'E', seat: 'S', turn: 9
+      },
+      {
+        title: '定番② タンヤオ・赤ドラ絡みの孤立牌選択',
+        desc: '1向聴への受け入れと、赤ドラ・タンヤオの打点をどうバランスさせるか？',
+        hand: ['2m','3m','4m','6m','7m','3p','4p','0p','6p','2s','3s','4s','8s','1z'],
+        dora: '4p', round: 'E', seat: 'S', turn: 7
+      },
+      {
+        title: '定番③ 役牌対子と平和の天秤',
+        desc: 'オタ風の字牌か、それともターツを払って門前平和・リーチを狙うか？',
+        hand: ['1m','2m','3m','5m','6m','7m','2p','3p','6p','7p','8p','4s','4s','5z'],
+        dora: '2s', round: 'E', seat: 'S', turn: 8
+      },
+      {
+        title: '定番④ 終盤の押し引き・聴牌取り',
+        desc: '13巡目の終盤。受け入れ枚数と打点の期待値から最善の1打を選ぼう。',
+        hand: ['3m','4m','5m','6m','7m','2p','3p','4p','5p','6p','7s','8s','9s','1z'],
+        dora: '3m', round: 'S', seat: 'E', turn: 13
+      },
+      {
+        title: '定番⑤ 染め手（混一色）か門前メンツ手か',
+        desc: '索子に寄せるか、素直に受入最大で進めるか迷う中盤の一局。',
+        hand: ['1m','2m','2s','3s','4s','5s','0s','6s','7s','8s','9s','6z','6z','7z'],
+        dora: '1s', round: 'E', seat: 'W', turn: 9
+      }
+    ];
+
+    function buildWall() {
+      const w = [];
+      for (let i = 0; i < 34; i++) {
+        if (i === 4) w.push('0m', '5m', '5m', '5m');
+        else if (i === 13) w.push('0p', '5p', '5p', '5p');
+        else if (i === 22) w.push('0s', '5s', '5s', '5s');
+        else w.push(TILE_NAMES[i], TILE_NAMES[i], TILE_NAMES[i], TILE_NAMES[i]);
+      }
+      return w;
+    }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function isCompletelyIsolated(code, counts) {
+      const id = codeToId(code);
+      if (id < 0) return false;
+      if (counts[id] !== 1) return false;
+      if (id >= 27) return true;
+
+      const suitBase = Math.floor(id / 9) * 9;
+      const num = id % 9;
+      for (let offset = -2; offset <= 2; offset++) {
+        if (offset === 0) continue;
+        const n = num + offset;
+        if (n >= 0 && n <= 8 && counts[suitBase + n] > 0) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function buildStructuredHand() {
+      const wall = shuffleArray(buildWall());
+      const takeTile = (predicate) => {
+        const idx = wall.findIndex(predicate);
+        if (idx === -1) return null;
+        return wall.splice(idx, 1)[0];
+      };
+      const takeById = (id) => takeTile(c => codeToId(c) === id);
+
+      const hand = [];
+      const addSequence = () => {
+        const suit = Math.floor(Math.random() * 3) * 9;
+        const start = Math.floor(Math.random() * 7);
+        const t1 = takeById(suit + start);
+        const t2 = takeById(suit + start + 1);
+        const t3 = takeById(suit + start + 2);
+        if (t1 && t2 && t3) {
+          hand.push(t1, t2, t3);
+          return true;
+        }
+        if (t1) wall.push(t1);
+        if (t2) wall.push(t2);
+        if (t3) wall.push(t3);
+        return false;
+      };
+      const addPair = (allowHonor = true) => {
+        const maxId = allowHonor ? 34 : 27;
+        for (let t = 0; t < 10; t++) {
+          const id = Math.floor(Math.random() * maxId);
+          const t1 = takeById(id);
+          const t2 = takeById(id);
+          if (t1 && t2) {
+            hand.push(t1, t2);
+            return true;
+          }
+          if (t1) wall.push(t1);
+          if (t2) wall.push(t2);
+        }
+        return false;
+      };
+      const addTaatsu = () => {
+        const suit = Math.floor(Math.random() * 3) * 9;
+        const isKanchan = Math.random() < 0.35;
+        const gap = isKanchan ? 2 : 1;
+        const start = Math.floor(Math.random() * (9 - gap));
+        const t1 = takeById(suit + start);
+        const t2 = takeById(suit + start + gap);
+        if (t1 && t2) {
+          hand.push(t1, t2);
+          return true;
+        }
+        if (t1) wall.push(t1);
+        if (t2) wall.push(t2);
+        return false;
+      };
+
+      addSequence();
+      addSequence();
+      addPair(true);
+      addTaatsu();
+      addTaatsu();
+      if (Math.random() < 0.65) addTaatsu();
+
+      while (hand.length < 14) {
+        const t = takeTile(c => codeToId(c) < 27);
+        if (!t) break;
+        hand.push(t);
+      }
+      while (hand.length > 14) hand.pop();
+
+      const dora = wall[0] || '5m';
+      return { hand, dora };
+    }
+
+    function generateRandomGoodProblem(ctx = { round: 'E', seat: 'S', turn: 9 }) {
+      let bestFallback = null;
+      try {
+        for (let attempt = 0; attempt < 60; attempt++) {
+          let hand, dora;
+          if (attempt % 2 === 0) {
+            const structured = buildStructuredHand();
+            hand = structured.hand;
+            dora = structured.dora;
+          } else {
+            const wall = shuffleArray(buildWall());
+            hand = wall.slice(0, 14);
+            dora = wall[14];
+          }
+          if (hand.length !== 14) continue;
+
+          const counts = new Array(34).fill(0);
+          for (const c of hand) counts[codeToId(c)]++;
+
+          // 1. 孤立した字牌（枚数 === 1）が1枚でも含まれる手牌は除外
+          let hasIsolatedHonor = false;
+          for (let z = 27; z < 34; z++) {
+            if (counts[z] === 1) {
+              hasIsolatedHonor = true;
+              break;
+            }
+          }
+          if (hasIsolatedHonor) continue;
+
+          const shInfo = calculateShanten(counts);
+          const sh = shInfo.shanten;
+          if (sh < 0 || sh > 2) continue;
+          if (shInfo.chi < shInfo.std) continue;
+
+          const { candidates } = evaluateAllDiscards(hand, dora, ctx);
+          if (candidates.length < 2) continue;
+
+          const best = candidates[0];
+          const second = candidates[1];
+
+          // 2. 同率1位は除外（単独1位が必須）
+          const firstCount = candidates.filter(c => c.rank === 1).length;
+          if (firstCount !== 1) continue;
+
+          // 3. 1位の打牌が完全孤立牌なら簡単すぎるため除外
+          if (isCompletelyIsolated(best.discardCode, counts)) continue;
+
+          // 4. 1位と2位がどちらも最小向聴数を維持し、適度に迷うスコア差（5〜250）を優先
+          const minShanten = candidates.reduce((m, c) => Math.min(m, c.shanten), 99);
+          const bothMaintainShanten = (best.shanten === minShanten && second.shanten === minShanten);
+          const scoreDiff = best.evScore - second.evScore;
+
+          if (bothMaintainShanten && scoreDiff >= 5 && scoreDiff <= 250) {
+            return {
+              title: `ランダム良問 (${shantenLabel(sh)})`,
+              desc: '手牌とドラ表示牌から、最も期待値スコアの高い打牌を選んでください。',
+              hand: sortHandCodes(hand),
+              dora
+            };
+          }
+
+          if (scoreDiff >= 1 && !bestFallback) {
+            bestFallback = {
+              title: `ランダム良問 (${shantenLabel(sh)})`,
+              desc: '手牌とドラ表示牌から、最も期待値スコアの高い打牌を選んでください。',
+              hand: sortHandCodes(hand),
+              dora
+            };
+          }
+        }
+      } catch (err) {
+        console.error('generateRandomGoodProblem error:', err);
+      }
+
+      if (bestFallback) return bestFallback;
+
+      const fb = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+      return {
+        title: `ランダム良問`,
+        desc: fb.desc,
+        hand: sortHandCodes(fb.hand),
+        dora: fb.dora
+      };
+    }
+
+    /**
+     * =========================================================
+     * 6. アプリ状態・ユーザー・ランキング（Firebase / ローカルデモ）
+     * =========================================================
+     */
+    const STORAGE_KEY_USER = 'mj_nanikiru_user_v1';
+    const STORAGE_KEY_STATS = 'mj_nanikiru_stats_v1';
+
+    let state = {
+      mode: 'random',
+      currentHand: [],
+      currentDora: '5m',
+      selectedDiscard: null,
+      answeredThisProblem: false,
+      lastEvaluation: null,
+      manualHand: [],
+      manualDora: '5m',
+      user: {
+        uid: 'local_' + Math.random().toString(36).slice(2, 10),
+        nickname: '',
+        pointsTotal: 0,
+        pointsWeekly: 0
+      },
+      stats: {
+        total: 0,
+        bestCount: 0,
+        streak: 0
+      },
+      rankTab: 'total'
+    };
+
+    const DEMO_USERS = [
+      { uid: 'demo1', nickname: '雀聖ケンジ', pointsTotal: 420, pointsWeekly: 145 },
+      { uid: 'demo2', nickname: '牌効率の鬼', pointsTotal: 365, pointsWeekly: 120 },
+      { uid: 'demo3', nickname: 'メンタンピン', pointsTotal: 290, pointsWeekly: 95 },
+      { uid: 'demo4', nickname: '鳴き上手ミサ', pointsTotal: 215, pointsWeekly: 70 },
+      { uid: 'demo5', nickname: '立直一発屋', pointsTotal: 160, pointsWeekly: 45 }
+    ];
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function loadLocalData() {
+      try {
+        const u = JSON.parse(localStorage.getItem(STORAGE_KEY_USER) || 'null');
+        if (u && typeof u === 'object') state.user = { ...state.user, ...u };
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEY_STATS) || 'null');
+        if (s && typeof s === 'object') state.stats = { ...state.stats, ...s };
+      } catch (e) {
+        console.warn('localStorage load error:', e);
+      }
+    }
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(state.user));
+        localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(state.stats));
+      } catch (e) {
+        console.warn('localStorage save error:', e);
+      }
+    }
+
+    function updateUserUI() {
+      const name = state.user.nickname || 'ゲスト';
+      document.getElementById('headerNickname').textContent = name;
+      document.getElementById('headerPoints').textContent = `${state.user.pointsTotal} pt`;
+      document.getElementById('mobilePoints').textContent = `${state.user.pointsTotal}pt`;
+
+      const streakEl = document.getElementById('headerStreak');
+      if (state.stats.streak >= 2) {
+        streakEl.textContent = `🔥${state.stats.streak}連`;
+        streakEl.classList.remove('hidden');
+      } else {
+        streakEl.classList.add('hidden');
+      }
+
+      document.getElementById('openProfileBtn').textContent =
+        state.user.nickname ? 'プロフィール' : 'ニックネーム登録';
+      document.getElementById('backendModeLabel').textContent =
+        isFirebaseConfigured ? '全国オンライン' : 'ローカルデモ';
+    }
+
+    function updateStatsUI() {
+      document.getElementById('statTotal').textContent = state.stats.total;
+      const rate = state.stats.total > 0
+        ? Math.round((state.stats.bestCount / state.stats.total) * 100)
+        : 0;
+      document.getElementById('statBestRate').textContent = `${rate}%`;
+      document.getElementById('statPoints').textContent = `${state.user.pointsTotal} pt`;
+      document.getElementById('statStreak').textContent = `${state.stats.streak} 回`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function renderLeaderboard() {
+      const tbody = document.getElementById('leaderboardBody');
+      const note = document.getElementById('leaderboardNote');
+      const key = state.rankTab === 'weekly' ? 'pointsWeekly' : 'pointsTotal';
+
+      let list = [...DEMO_USERS];
+      if (state.user.nickname || state.user.pointsTotal > 0) {
+        list.push({
+          uid: state.user.uid,
+          nickname: state.user.nickname || 'あなた（ゲスト）',
+          pointsTotal: state.user.pointsTotal,
+          pointsWeekly: state.user.pointsWeekly
+        });
+      }
+      list.sort((a, b) => b[key] - a[key]);
+
+      tbody.innerHTML = '';
+      list.forEach((row, idx) => {
+        const isMe = row.uid === state.user.uid;
+        const tr = document.createElement('tr');
+        tr.className = isMe ? 'bg-amber-500/20 text-amber-200 font-bold' : 'text-emerald-100';
+        const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 text-center font-bold">${rankBadge}</td>
+          <td class="py-2.5 px-3">${escapeHtml(row.nickname)}${isMe ? ' <span class="text-[10px] bg-amber-500 text-emerald-950 px-1.5 py-0.5 rounded font-black ml-1">YOU</span>' : ''}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold">${row[key]} pt</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      note.textContent = isFirebaseConfigured
+        ? '※Firebase連携モードで取得中'
+        : '※ローカルデモモードで表示中（Firebase設定後に全国共有）';
+    }
+
+    /**
+     * =========================================================
+     * 7. 画面描画・問題ロード・イベント処理
+     * =========================================================
+     */
+    function renderDora(indicatorCode) {
+      const indEl = document.getElementById('doraIndicatorContainer');
+      const actEl = document.getElementById('actualDoraContainer');
+      indEl.innerHTML = '';
+      actEl.innerHTML = '';
+      indEl.appendChild(createTileElement(indicatorCode, 'sm'));
+      actEl.appendChild(createTileElement(getDoraFromIndicator(indicatorCode), 'sm'));
+    }
+
+    function renderHand() {
+      const container = document.getElementById('handContainer');
+      container.innerHTML = '';
+      const hand = state.mode === 'manual' ? state.manualHand : state.currentHand;
+
+      hand.forEach((code, idx) => {
+        const el = createTileElement(code, 'lg', () => {
+          if (state.mode === 'manual') {
+            state.manualHand.splice(idx, 1);
+            renderHand();
+            document.getElementById('manualHandCount').textContent = state.manualHand.length;
+            return;
+          }
+          onSelectDiscard(code);
+        });
+        if (state.selectedDiscard === code) {
+          el.classList.add('selected');
+        }
+        container.appendChild(el);
+      });
+
+      if (state.mode === 'manual') {
+        document.getElementById('manualHandCount').textContent = state.manualHand.length;
+      }
+    }
+
+    function getReasonBadgeClass(reason) {
+      if (reason.startsWith('向聴戻し') || reason.startsWith('孤立ドラ')) return 'bg-rose-900/80 text-rose-200 border-rose-500/40';
+      if (reason.startsWith('ドラ') || reason.startsWith('赤ドラ')) return 'bg-amber-500/20 text-amber-200 border-amber-400/40';
+      if (reason.startsWith('役牌') || reason.startsWith('混一色') || reason.startsWith('清一色') || reason.startsWith('七対子')) return 'bg-sky-900/70 text-sky-200 border-sky-500/40';
+      if (reason.startsWith('断么九') || reason.startsWith('平和') || reason.startsWith('一盃口') || reason.startsWith('二盃口')) return 'bg-emerald-800/80 text-emerald-200 border-emerald-500/40';
+      return 'bg-slate-800/80 text-slate-200 border-slate-600/40';
+    }
+
+    function renderAnalysisTable() {
+      const section = document.getElementById('analysisSection');
+      const tbody = document.getElementById('rankingTableBody');
+      const reasonBox = document.getElementById('topReasonBox');
+      const reasonText = document.getElementById('topReasonText');
+
+      if (!state.lastEvaluation) {
+        section.classList.add('hidden');
+        reasonBox.classList.add('hidden');
+        return;
+      }
+
+      const ctx = getContext();
+      const roundJp = ctx.round === 'E' ? '東場' : '南場';
+      const seatJp = { E: '東家(親)', S: '南家', W: '西家', N: '北家' }[ctx.seat];
+      document.getElementById('currentContextLabel').textContent = `${roundJp} ${seatJp} ${ctx.turn}巡目`;
+
+      const { candidates } = state.lastEvaluation;
+
+      reasonText.textContent = buildTopComparisonExplanation(candidates);
+      reasonBox.classList.remove('hidden');
+
+      tbody.innerHTML = '';
+      candidates.forEach(item => {
+        const isFirst = item.rank === 1;
+        const isSelected = state.selectedDiscard === item.discardCode;
+        const tr = document.createElement('tr');
+        tr.className = isFirst
+          ? 'bg-amber-500/15 hover:bg-amber-500/20'
+          : (isSelected ? 'bg-emerald-800/70' : 'hover:bg-emerald-900/50');
+
+        const reasonsHtml = (item.reasons || []).map(r =>
+          `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${getReasonBadgeClass(r)}">${escapeHtml(r)}</span>`
+        ).join(' ');
+
+        const ukeireHtml = item.ukeire.length === 0
+          ? '<span class="text-emerald-500 text-xs">なし</span>'
+          : `<div class="flex flex-wrap gap-1">${item.ukeire.slice(0, 8).map(u =>
+              `<div class="flex flex-col items-center">
+                <div class="mj-tile mj-tile-sm">${createTileSVG(u.code)}</div>
+                <span class="text-[10px] font-bold text-emerald-300 mt-0.5">${u.count}</span>
+              </div>`
+            ).join('')}${item.ukeire.length > 8 ? `<span class="text-[10px] text-emerald-300 self-end pb-1">+${item.ukeire.length - 8}種</span>` : ''}</div>`;
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 text-center font-black ${isFirst ? 'text-amber-300 text-base' : 'text-emerald-200'}">
+            ${item.rank}
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <div class="inline-flex flex-col items-center">
+              <div class="mj-tile mj-tile-md${isRed(item.discardCode) ? ' red-glow' : ''}">${createTileSVG(item.discardCode)}</div>
+              ${isSelected ? '<span class="mt-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-500 text-white">選択</span>' : ''}
+            </div>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${item.shanten <= 0 ? 'bg-amber-500/30 text-amber-200 border border-amber-400/50' : 'bg-emerald-900 text-emerald-200 border border-emerald-700'}">
+              ${shantenLabel(item.shanten)}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 text-center font-bold text-white">
+            ${item.totalUkeire}<span class="text-[11px] text-emerald-300 font-normal"> 枚</span>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono text-emerald-100">
+            ${item.avgValue.toLocaleString()}<span class="text-[11px] text-emerald-400"> 点</span>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono font-black ${isFirst ? 'text-amber-300 text-base' : 'text-emerald-200'}">
+            ${item.evScore.toLocaleString()}
+          </td>
+          <td class="py-2.5 px-3">
+            <div class="flex flex-wrap gap-1">${reasonsHtml}</div>
+          </td>
+          <td class="py-2.5 px-3">${ukeireHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      section.classList.remove('hidden');
+    }
+
+    function onSelectDiscard(code) {
+      state.selectedDiscard = code;
+      const ctx = getContext();
+      state.lastEvaluation = evaluateAllDiscards(state.currentHand, state.currentDora, ctx);
+
+      const chosen = state.lastEvaluation.candidates.find(c => c.discardCode === code);
+      const topRankCount = state.lastEvaluation.candidates.filter(c => c.rank === 1).length;
+      const banner = document.getElementById('resultBanner');
+
+      let bonusMsg = '';
+      if (!state.answeredThisProblem && chosen) {
+        state.answeredThisProblem = true;
+
+        if (state.mode === 'random') {
+          state.stats.total++;
+          let earned = 0;
+
+          if (chosen.rank === 1) {
+            state.stats.bestCount++;
+            state.stats.streak++;
+            earned = 10;
+            if (state.stats.streak > 0 && state.stats.streak % 3 === 0) {
+              earned += 5;
+              bonusMsg = ` 🔥 ${state.stats.streak}連続1位ボーナス +5pt！`;
+            }
+          } else {
+            state.stats.streak = 0;
+            if (chosen.rank === 2) earned = 5;
+          }
+
+          if (earned > 0) {
+            state.user.pointsTotal += earned;
+            state.user.pointsWeekly += earned;
+            showToast(`+${earned} pt 獲得！${bonusMsg}`);
+          }
+          saveLocalData();
+          updateUserUI();
+          updateStatsUI();
+        }
+      }
+
+      if (chosen) {
+        const isTop = chosen.rank === 1;
+        const isSecond = chosen.rank === 2;
+        const rankText = topRankCount > 1 && isTop ? '同率1位' : `${chosen.rank}位`;
+        banner.className = `mt-4 rounded-xl p-3 sm:p-4 border ${
+          isTop
+            ? 'bg-amber-500/20 border-amber-400 text-amber-100'
+            : isSecond
+            ? 'bg-emerald-800/80 border-emerald-400 text-emerald-100'
+            : 'bg-slate-900/80 border-slate-600 text-slate-200'
+        }`;
+        banner.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-extrabold text-sm sm:text-base">
+                ${isTop ? '🎉 最善手！' : isSecond ? '✨ 惜しい！' : '📊 解析結果'}
+                あなたの選択は <strong>${rankText}</strong>（期待値スコア: ${chosen.evScore.toLocaleString()}）
+              </span>
+              ${bonusMsg ? `<span class="ml-2 text-xs font-bold text-amber-300">${bonusMsg}</span>` : ''}
+            </div>
+            <div class="text-xs opacity-90">
+              向聴数: ${shantenLabel(chosen.shanten)} / 受入: ${chosen.totalUkeire}枚 / 平均打点: ${chosen.avgValue.toLocaleString()}点
+            </div>
+          </div>
+        `;
+        banner.classList.remove('hidden');
+      }
+
+      renderHand();
+      renderAnalysisTable();
+    }
+
+    function setModeUI(mode) {
+      state.mode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.className = 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 border border-emerald-700 transition cursor-pointer';
+      });
+      const activeId = mode === 'random' ? 'modeRandomBtn' : mode === 'preset' ? 'modePresetBtn' : 'modeManualBtn';
+      document.getElementById(activeId).className = 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-emerald-950 shadow transition cursor-pointer';
+
+      document.getElementById('presetBar').classList.toggle('hidden', mode !== 'preset');
+      document.getElementById('manualEditor').classList.toggle('hidden', mode !== 'manual');
+      document.getElementById('nextProblemBtn').classList.toggle('hidden', mode === 'manual');
+    }
+
+    function loadRandomProblem() {
+      setModeUI('random');
+      const ctx = getContext();
+      const prob = generateRandomGoodProblem(ctx);
+      state.currentHand = prob.hand;
+      state.currentDora = prob.dora;
+      state.selectedDiscard = null;
+      state.answeredThisProblem = false;
+      state.lastEvaluation = null;
+
+      document.getElementById('problemBadge').textContent = 'ランダム良問';
+      document.getElementById('problemTitle').textContent = prob.title;
+      document.getElementById('problemDesc').textContent = prob.desc;
+      document.getElementById('resultBanner').classList.add('hidden');
+      document.getElementById('topReasonBox').classList.add('hidden');
+      document.getElementById('analysisSection').classList.add('hidden');
+
+      renderDora(prob.dora);
+      renderHand();
+    }
+
+    function loadPresetProblem(index) {
+      setModeUI('preset');
+      const prob = PRESETS[index] || PRESETS[0];
+      state.currentHand = sortHandCodes(prob.hand);
+      state.currentDora = prob.dora;
+      state.selectedDiscard = null;
+      state.answeredThisProblem = false;
+      state.lastEvaluation = null;
+
+      document.getElementById('roundSelect').value = prob.round;
+      document.getElementById('seatSelect').value = prob.seat;
+      document.getElementById('turnSelect').value = String(prob.turn);
+
+      document.getElementById('problemBadge').textContent = '定番プリセット';
+      document.getElementById('problemTitle').textContent = prob.title;
+      document.getElementById('problemDesc').textContent = prob.desc;
+      document.getElementById('resultBanner').classList.add('hidden');
+      document.getElementById('topReasonBox').classList.add('hidden');
+      document.getElementById('analysisSection').classList.add('hidden');
+
+      renderDora(prob.dora);
+      renderHand();
+    }
+
+    function openManualMode() {
+      setModeUI('manual');
+      state.manualHand = state.currentHand.length === 14 ? [...state.currentHand] : [...PRESETS[0].hand];
+      state.manualDora = state.currentDora || '5m';
+      document.getElementById('problemBadge').textContent = '手動入力';
+      document.getElementById('problemTitle').textContent = '任意の手牌・ドラ表示牌を編集';
+      document.getElementById('problemDesc').textContent = '14枚揃えて「この手牌を解析」ボタンを押すと、全打牌の期待値ランキングと理由解説を表示します。';
+      document.getElementById('resultBanner').classList.add('hidden');
+      document.getElementById('topReasonBox').classList.add('hidden');
+      renderDora(state.manualDora);
+      renderHand();
+    }
+
+    function buildPresetBar() {
+      const bar = document.getElementById('presetBar');
+      bar.innerHTML = '';
+      PRESETS.forEach((p, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-amber-500 hover:text-emerald-950 border border-emerald-700 text-emerald-200 text-xs font-bold transition cursor-pointer';
+        btn.textContent = `Q${idx + 1}`;
+        btn.title = p.title;
+        btn.addEventListener('click', () => loadPresetProblem(idx));
+        bar.appendChild(btn);
+      });
+    }
+
+    function buildManualPalette() {
+      const pal = document.getElementById('manualPalette');
+      pal.innerHTML = '';
+      const allTiles = [
+        '1m','2m','3m','4m','0m','5m','6m','7m','8m','9m',
+        '1p','2p','3p','4p','0p','5p','6p','7p','8p','9p',
+        '1s','2s','3s','4s','0s','5s','6s','7s','8s','9s',
+        '1z','2z','3z','4z','5z','6z','7z'
+      ];
+      allTiles.forEach(code => {
+        const tile = createTileElement(code, 'sm', () => {
+          const target = document.querySelector('input[name="manualTarget"]:checked').value;
+          if (target === 'dora') {
+            state.manualDora = code;
+            renderDora(code);
+            return;
+          }
+          if (state.manualHand.length >= 14) {
+            showToast('手牌は14枚までです。上の牌をクリックして削除してください。');
+            return;
+          }
+          const id = codeToId(code);
+          const sameCount = state.manualHand.filter(c => codeToId(c) === id).length;
+          if (sameCount >= 4) {
+            showToast('同じ牌は4枚までしか入れられません。');
+            return;
+          }
+          state.manualHand.push(code);
+          state.manualHand = sortHandCodes(state.manualHand);
+          renderHand();
+        });
+        tile.classList.add('cursor-pointer', 'hover:scale-110');
+        pal.appendChild(tile);
+      });
+    }
+
+    function bindEvents() {
+      document.getElementById('modeRandomBtn').addEventListener('click', loadRandomProblem);
+      document.getElementById('modePresetBtn').addEventListener('click', () => loadPresetProblem(0));
+      document.getElementById('modeManualBtn').addEventListener('click', openManualMode);
+      document.getElementById('nextProblemBtn').addEventListener('click', () => {
+        if (state.mode === 'preset') {
+          const idx = Math.floor(Math.random() * PRESETS.length);
+          loadPresetProblem(idx);
+        } else {
+          loadRandomProblem();
+        }
+      });
+
+      ['roundSelect', 'seatSelect', 'turnSelect'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          if (state.lastEvaluation && state.currentHand.length === 14) {
+            state.lastEvaluation = evaluateAllDiscards(state.currentHand, state.currentDora, getContext());
+            renderAnalysisTable();
+          }
+        });
+      });
+
+      document.getElementById('manualClearBtn').addEventListener('click', () => {
+        state.manualHand = [];
+        renderHand();
+      });
+      document.getElementById('manualAnalyzeBtn').addEventListener('click', () => {
+        if (state.manualHand.length !== 14) {
+          showToast(`手牌を14枚揃えてください（現在 ${state.manualHand.length}枚）`);
+          return;
+        }
+        state.currentHand = sortHandCodes(state.manualHand);
+        state.currentDora = state.manualDora;
+        state.selectedDiscard = null;
+        state.answeredThisProblem = true;
+        state.lastEvaluation = evaluateAllDiscards(state.currentHand, state.currentDora, getContext());
+        renderAnalysisTable();
+        showToast('期待値ランキングと解説を計算しました！');
+      });
+
+      document.getElementById('openProfileBtn').addEventListener('click', () => {
+        document.getElementById('nicknameInput').value = state.user.nickname;
+        document.getElementById('nicknameError').classList.add('hidden');
+        document.getElementById('profileModal').classList.remove('hidden');
+      });
+      document.getElementById('openRankingBtn').addEventListener('click', () => {
+        renderLeaderboard();
+        document.getElementById('rankingModal').classList.remove('hidden');
+      });
+      document.getElementById('openFeedbackBtn').addEventListener('click', () => {
+        const link = document.getElementById('feedbackLink');
+        const hint = document.getElementById('feedbackHint');
+        if (GOOGLE_FORM_URL) {
+          link.href = GOOGLE_FORM_URL;
+          link.classList.remove('hidden');
+          hint.classList.add('hidden');
+        } else {
+          link.classList.add('hidden');
+          hint.classList.remove('hidden');
+        }
+        document.getElementById('feedbackModal').classList.remove('hidden');
+      });
+      document.getElementById('openPrivacyBtn').addEventListener('click', () => {
+        document.getElementById('privacyModal').classList.remove('hidden');
+      });
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById(btn.getAttribute('data-close')).classList.add('hidden');
+        });
+      });
+
+      document.getElementById('saveNicknameBtn').addEventListener('click', () => {
+        const val = document.getElementById('nicknameInput').value.trim();
+        const err = document.getElementById('nicknameError');
+        if (!val || val.length > 12) {
+          err.textContent = '1〜12文字で入力してください。';
+          err.classList.remove('hidden');
+          return;
+        }
+        state.user.nickname = val;
+        saveLocalData();
+        updateUserUI();
+        document.getElementById('profileModal').classList.add('hidden');
+        showToast(`ようこそ、${val} さん！`);
+      });
+
+      document.getElementById('rankTabTotal').addEventListener('click', () => {
+        state.rankTab = 'total';
+        document.getElementById('rankTabTotal').className = 'flex-1 py-2 rounded-xl bg-amber-500 text-emerald-950 font-extrabold text-xs cursor-pointer';
+        document.getElementById('rankTabWeekly').className = 'flex-1 py-2 rounded-xl bg-emerald-900 text-emerald-200 hover:bg-emerald-800 font-bold text-xs cursor-pointer';
+        renderLeaderboard();
+      });
+      document.getElementById('rankTabWeekly').addEventListener('click', () => {
+        state.rankTab = 'weekly';
+        document.getElementById('rankTabWeekly').className = 'flex-1 py-2 rounded-xl bg-amber-500 text-emerald-950 font-extrabold text-xs cursor-pointer';
+        document.getElementById('rankTabTotal').className = 'flex-1 py-2 rounded-xl bg-emerald-900 text-emerald-200 hover:bg-emerald-800 font-bold text-xs cursor-pointer';
+        renderLeaderboard();
+      });
+      document.getElementById('refreshLeaderboardBtn').addEventListener('click', () => {
+        renderLeaderboard();
+        showToast('ランキングを更新しました');
+      });
+    }
+
+    /**
+     * =========================================================
+     * 8. 初期化（エラー保護付き）
+     * =========================================================
+     */
+    function init() {
+      try {
+        loadLocalData();
+        buildPresetBar();
+        buildManualPalette();
+        bindEvents();
+        updateUserUI();
+        updateStatsUI();
+        loadRandomProblem();
+      } catch (err) {
+        console.error('Initialization error:', err);
+        try {
+          loadPresetProblem(0);
+        } catch (fallbackErr) {
+          console.error('Fallback error:', fallbackErr);
+        }
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
