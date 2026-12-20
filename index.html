@@ -19,20 +19,16 @@
   <!-- Cloudflare Web Analytics の例:
   <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "YOUR_TOKEN_HERE"}'></script>
   -->
-  <!-- Google Analytics 4 (GA4) の例:
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX');
-  </script>
-  -->
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Firebase SDK (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <style>
     :root {
@@ -72,15 +68,9 @@
     }
 
     .mj-tile-lg {
-      width: 44px;
-      height: 62px;
+      width: 50px;
+      height: 70px;
       cursor: pointer;
-    }
-    @media (min-width: 640px) {
-      .mj-tile-lg {
-        width: 50px;
-        height: 70px;
-      }
     }
 
     .mj-tile-lg:hover {
@@ -124,6 +114,42 @@
         inset 0 0 0 1px rgba(220, 38, 38, 0.35);
     }
 
+    /* スマホ表示最適化：手牌14枚を横1列にピッタリ収める */
+    @media (max-width: 639px) {
+      #handContainer {
+        display: grid !important;
+        grid-template-columns: repeat(14, minmax(0, 1fr));
+        gap: 2px;
+        width: 100%;
+        min-width: 0 !important;
+        padding: 4px 0;
+      }
+      #handContainer .mj-tile-lg {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 40 / 62;
+        border-radius: 3px;
+        box-shadow:
+          0 2px 0 #94a3b8,
+          0 3px 0 #15803d,
+          0 4px 6px rgba(0, 0, 0, 0.35);
+      }
+      #handContainer .mj-tile-lg.red-glow {
+        box-shadow:
+          0 2px 0 #94a3b8,
+          0 3px 0 #b91c1c,
+          0 4px 6px rgba(185, 28, 28, 0.35),
+          inset 0 0 0 1px rgba(220, 38, 38, 0.35);
+      }
+      #handContainer .mj-tile-lg:hover {
+        transform: translateY(-4px);
+      }
+      #handContainer .mj-tile-lg.selected {
+        transform: translateY(-6px);
+        border-width: 1.5px;
+      }
+    }
+
     .panel-glass {
       background: rgba(6, 29, 22, 0.78);
       border: 1px solid rgba(234, 179, 8, 0.22);
@@ -154,35 +180,35 @@
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-emerald-950">
 
-  <!-- ヘッダー -->
-  <header class="border-b border-amber-500/20 bg-emerald-950/80 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg text-emerald-950 font-black text-lg border border-amber-200">
+  <!-- ヘッダー（スマホ時は固定解除して画面を広く使う） -->
+  <header class="border-b border-amber-500/20 bg-emerald-950/85 backdrop-blur-md sm:sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg text-emerald-950 font-black text-base sm:text-lg border border-amber-200">
           中
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight gold-gradient-text leading-tight">
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight gold-gradient-text leading-tight">
             麻雀 何切るシミュレーター
           </h1>
-          <p class="text-[11px] text-emerald-200/80 leading-tight">
+          <p class="text-[10px] sm:text-[11px] text-emerald-200/80 leading-tight">
             牌効率・期待値スコアランキング解説
           </p>
         </div>
       </div>
 
       <!-- ユーザー情報 / ニックネーム登録ボタン -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
         <div id="userBadge" class="hidden sm:flex items-center gap-2 bg-emerald-900/70 border border-amber-500/30 rounded-full px-3 py-1 text-xs">
           <span id="headerNickname" class="font-bold text-amber-200">ゲスト</span>
           <span class="text-emerald-400">|</span>
           <span id="headerPoints" class="font-mono font-bold text-white">0 pt</span>
           <span id="headerStreak" class="hidden bg-amber-500/20 text-amber-300 border border-amber-400/40 rounded-full px-1.5 py-0.5 text-[10px] font-bold">🔥0連</span>
         </div>
-        <button id="openProfileBtn" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold text-xs shadow transition cursor-pointer">
+        <button id="openProfileBtn" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold text-[11px] sm:text-xs shadow transition cursor-pointer">
           ニックネーム登録
         </button>
-        <button id="openRankingBtn" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-amber-400/30 text-amber-200 font-bold text-xs transition cursor-pointer">
+        <button id="openRankingBtn" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-amber-400/30 text-amber-200 font-bold text-[11px] sm:text-xs transition cursor-pointer">
           🏆 ランキング
         </button>
       </div>
@@ -190,24 +216,24 @@
   </header>
 
   <!-- メインコンテンツ -->
-  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-5">
+  <main class="max-w-6xl mx-auto px-2.5 sm:px-6 py-3 sm:py-5 space-y-3 sm:space-y-5">
 
     <!-- モード切替 & 対局条件コントロール -->
-    <section class="panel-glass rounded-2xl p-3 sm:p-4 shadow-xl space-y-3">
+    <section class="panel-glass rounded-2xl p-2.5 sm:p-4 shadow-xl space-y-2.5 sm:space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap gap-1.5">
-          <button id="modeRandomBtn" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-emerald-950 shadow transition cursor-pointer">
+          <button id="modeRandomBtn" class="mode-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-emerald-950 shadow transition cursor-pointer">
             🎲 ランダム良問
           </button>
-          <button id="modePresetBtn" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 border border-emerald-700 transition cursor-pointer">
+          <button id="modePresetBtn" class="mode-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 border border-emerald-700 transition cursor-pointer">
             📚 定番プリセット
           </button>
-          <button id="modeManualBtn" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 border border-emerald-700 transition cursor-pointer">
+          <button id="modeManualBtn" class="mode-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 border border-emerald-700 transition cursor-pointer">
             ✏️ 手動入力・編集
           </button>
         </div>
 
-        <button id="nextProblemBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow border border-emerald-400/40 transition cursor-pointer">
+        <button id="nextProblemBtn" class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow border border-emerald-400/40 transition cursor-pointer">
           次の問題へ →
         </button>
       </div>
@@ -216,33 +242,33 @@
       <div id="presetBar" class="hidden pt-2 border-t border-emerald-800/80 flex flex-wrap gap-1.5"></div>
 
       <!-- 対局条件 -->
-      <div class="pt-2 border-t border-emerald-800/80 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm">
-        <div class="flex items-center gap-1.5">
+      <div class="pt-2 border-t border-emerald-800/80 flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1.5 text-[11px] sm:text-sm">
+        <div class="flex items-center gap-1">
           <span class="text-emerald-300 font-semibold">場風:</span>
-          <select id="roundSelect" class="bg-emerald-950 border border-emerald-700 rounded-lg px-2 py-1 text-amber-100 font-bold focus:outline-none focus:border-amber-400">
+          <select id="roundSelect" class="bg-emerald-950 border border-emerald-700 rounded-lg px-1.5 py-0.5 sm:px-2 sm:py-1 text-amber-100 font-bold focus:outline-none focus:border-amber-400">
             <option value="E">東場</option>
             <option value="S">南場</option>
           </select>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
           <span class="text-emerald-300 font-semibold">自風:</span>
-          <select id="seatSelect" class="bg-emerald-950 border border-emerald-700 rounded-lg px-2 py-1 text-amber-100 font-bold focus:outline-none focus:border-amber-400">
+          <select id="seatSelect" class="bg-emerald-950 border border-emerald-700 rounded-lg px-1.5 py-0.5 sm:px-2 sm:py-1 text-amber-100 font-bold focus:outline-none focus:border-amber-400">
             <option value="E">東家（親）</option>
             <option value="S" selected>南家（子）</option>
             <option value="W">西家（子）</option>
             <option value="N">北家（子）</option>
           </select>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
           <span class="text-emerald-300 font-semibold">巡目:</span>
-          <select id="turnSelect" class="bg-emerald-950 border border-emerald-700 rounded-lg px-2 py-1 text-amber-100 font-bold focus:outline-none focus:border-amber-400">
+          <select id="turnSelect" class="bg-emerald-950 border border-emerald-700 rounded-lg px-1.5 py-0.5 sm:px-2 sm:py-1 text-amber-100 font-bold focus:outline-none focus:border-amber-400">
             <option value="5">5巡目（序盤）</option>
             <option value="9" selected>9巡目（中盤）</option>
             <option value="13">13巡目（終盤）</option>
           </select>
         </div>
 
-        <div class="ml-auto flex items-center gap-3 text-xs">
+        <div class="ml-auto flex items-center gap-2.5 text-[11px] sm:text-xs">
           <span class="text-emerald-300">モード: <strong id="backendModeLabel" class="text-amber-300">ローカルデモ</strong></span>
           <span class="text-emerald-300 sm:hidden">累計: <strong id="mobilePoints" class="text-white">0pt</strong></span>
         </div>
@@ -250,39 +276,39 @@
     </section>
 
     <!-- 雀卓エリア -->
-    <section class="panel-glass rounded-2xl p-4 sm:p-6 shadow-2xl border border-amber-500/30">
-      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div>
+    <section class="panel-glass rounded-2xl p-3 sm:p-6 shadow-2xl border border-amber-500/30">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3 sm:mb-4">
+        <div class="flex-1 min-w-[200px]">
           <div class="flex items-center gap-2 flex-wrap">
-            <span id="problemBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+            <span id="problemBadge" class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">
               ランダム良問
             </span>
-            <h2 id="problemTitle" class="text-base sm:text-xl font-extrabold text-white">
+            <h2 id="problemTitle" class="text-sm sm:text-xl font-extrabold text-white">
               読み込み中...
             </h2>
           </div>
-          <p id="problemDesc" class="text-xs sm:text-sm text-emerald-200/90 mt-1">
-            手牌から最も期待値スコアの高い打牌を1枚クリックしてください。
+          <p id="problemDesc" class="text-[11px] sm:text-sm text-emerald-200/90 mt-1">
+            手牌から最も期待値スコアの高い打牌を1枚タップしてください。
           </p>
         </div>
 
         <!-- ドラ表示牌 & 実際のドラ -->
-        <div class="flex items-center gap-3 bg-emerald-950/90 border border-amber-500/30 rounded-xl px-3 py-2 shadow-inner">
+        <div class="flex items-center gap-2.5 bg-emerald-950/90 border border-amber-500/30 rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-inner">
           <div class="flex flex-col items-center">
-            <span class="text-[10px] font-bold text-emerald-300 mb-1">ドラ表示</span>
+            <span class="text-[9px] sm:text-[10px] font-bold text-emerald-300 mb-0.5">ドラ表示</span>
             <div id="doraIndicatorContainer"></div>
           </div>
-          <span class="text-amber-400 font-bold text-sm">→</span>
+          <span class="text-amber-400 font-bold text-xs sm:text-sm">→</span>
           <div class="flex flex-col items-center">
-            <span class="text-[10px] font-bold text-amber-300 mb-1">ドラ</span>
+            <span class="text-[9px] sm:text-[10px] font-bold text-amber-300 mb-0.5">ドラ</span>
             <div id="actualDoraContainer"></div>
           </div>
         </div>
       </div>
 
       <!-- 手牌14枚 -->
-      <div class="bg-emerald-900/50 border border-emerald-700/60 rounded-2xl p-3 sm:p-5 overflow-x-auto">
-        <div id="handContainer" class="flex items-end justify-start sm:justify-center gap-1.5 sm:gap-2 min-w-max py-2 px-1"></div>
+      <div class="bg-emerald-900/50 border border-emerald-700/60 rounded-xl sm:rounded-2xl p-2 sm:p-5 overflow-x-auto">
+        <div id="handContainer" class="flex items-end justify-start sm:justify-center gap-1.5 sm:gap-2 min-w-max py-1 sm:py-2 px-0.5 sm:px-1"></div>
       </div>
 
       <!-- 手動入力エディタ -->
@@ -313,29 +339,29 @@
       </div>
 
       <!-- 回答結果バナー -->
-      <div id="resultBanner" class="hidden mt-4 rounded-xl p-3 sm:p-4 border transition-all"></div>
+      <div id="resultBanner" class="hidden mt-3 sm:mt-4 rounded-xl p-3 sm:p-4 border transition-all"></div>
 
       <!-- なぜ1位なのか？（1位と2位の比較解説ボックス） -->
       <div id="topReasonBox" class="hidden mt-3 rounded-xl bg-emerald-950/90 border border-amber-500/40 p-3 sm:p-4 shadow-lg space-y-1.5">
         <div class="flex items-center gap-2">
-          <span class="text-sm sm:text-base font-extrabold text-amber-300">💡 なぜ1位なのか？（1位と2位の比較解説）</span>
+          <span class="text-xs sm:text-base font-extrabold text-amber-300">💡 なぜ1位なのか？（1位と2位の比較解説）</span>
         </div>
         <p id="topReasonText" class="text-xs sm:text-sm text-emerald-100 leading-relaxed"></p>
       </div>
     </section>
 
     <!-- 期待値ランキング表 -->
-    <section id="analysisSection" class="hidden panel-glass rounded-2xl p-4 sm:p-6 shadow-2xl space-y-3">
+    <section id="analysisSection" class="hidden panel-glass rounded-2xl p-3 sm:p-6 shadow-2xl space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="text-base sm:text-lg font-extrabold gold-gradient-text">
+          <h3 class="text-sm sm:text-lg font-extrabold gold-gradient-text">
             📊 打牌候補・期待値スコアランキング
           </h3>
-          <p class="text-[11px] sm:text-xs text-emerald-200/80">
+          <p class="text-[10px] sm:text-xs text-emerald-200/80">
             期待値スコア ＝ 平均打点（聴牌時は実和了形の加重平均）× 和了率補正 × 巡目・向聴数係数 ＋ ドラそば補正
           </p>
         </div>
-        <span id="currentContextLabel" class="text-xs font-bold bg-emerald-950 border border-emerald-700 text-amber-200 px-3 py-1 rounded-full">
+        <span id="currentContextLabel" class="text-[11px] sm:text-xs font-bold bg-emerald-950 border border-emerald-700 text-amber-200 px-2.5 py-1 rounded-full">
           東場 南家 9巡目
         </span>
       </div>
@@ -359,30 +385,30 @@
       </div>
     </section>
 
-    <!-- 自分の戦績サマリー -->
-    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div class="panel-glass rounded-xl p-3 text-center">
-        <div class="text-[11px] text-emerald-300">回答数</div>
-        <div id="statTotal" class="text-xl font-extrabold text-white mt-0.5">0</div>
+    <!-- 自分の戦績サマリー（スマホでも4列コンパクト表示） -->
+    <section class="grid grid-cols-4 gap-1.5 sm:gap-3">
+      <div class="panel-glass rounded-xl p-2 sm:p-3 text-center">
+        <div class="text-[10px] sm:text-[11px] text-emerald-300">回答数</div>
+        <div id="statTotal" class="text-sm sm:text-xl font-extrabold text-white mt-0.5">0</div>
       </div>
-      <div class="panel-glass rounded-xl p-3 text-center">
-        <div class="text-[11px] text-emerald-300">1位（最善）率</div>
-        <div id="statBestRate" class="text-xl font-extrabold text-amber-300 mt-0.5">0%</div>
+      <div class="panel-glass rounded-xl p-2 sm:p-3 text-center">
+        <div class="text-[10px] sm:text-[11px] text-emerald-300">1位率</div>
+        <div id="statBestRate" class="text-sm sm:text-xl font-extrabold text-amber-300 mt-0.5">0%</div>
       </div>
-      <div class="panel-glass rounded-xl p-3 text-center">
-        <div class="text-[11px] text-emerald-300">累計ポイント</div>
-        <div id="statPoints" class="text-xl font-extrabold text-white mt-0.5">0 pt</div>
+      <div class="panel-glass rounded-xl p-2 sm:p-3 text-center">
+        <div class="text-[10px] sm:text-[11px] text-emerald-300">累計pt</div>
+        <div id="statPoints" class="text-sm sm:text-xl font-extrabold text-white mt-0.5">0 pt</div>
       </div>
-      <div class="panel-glass rounded-xl p-3 text-center">
-        <div class="text-[11px] text-emerald-300">現在の連続1位</div>
-        <div id="statStreak" class="text-xl font-extrabold text-emerald-300 mt-0.5">0 回</div>
+      <div class="panel-glass rounded-xl p-2 sm:p-3 text-center">
+        <div class="text-[10px] sm:text-[11px] text-emerald-300">連続1位</div>
+        <div id="statStreak" class="text-sm sm:text-xl font-extrabold text-emerald-300 mt-0.5">0 回</div>
       </div>
     </section>
 
   </main>
 
   <!-- フッター -->
-  <footer class="mt-10 border-t border-emerald-800/80 bg-emerald-950/80 py-6 px-4 text-center text-xs text-emerald-300/80 space-y-2">
+  <footer class="mt-8 border-t border-emerald-800/80 bg-emerald-950/80 py-5 px-4 text-center text-xs text-emerald-300/80 space-y-2">
     <div class="flex flex-wrap items-center justify-center gap-4">
       <button id="openFeedbackBtn" class="hover:text-amber-300 underline underline-offset-4 cursor-pointer">
         改善要望・コメントを送る
@@ -402,7 +428,7 @@
         <button data-close="profileModal" class="text-emerald-300 hover:text-white text-xl font-bold px-2 cursor-pointer">×</button>
       </div>
       <p class="text-xs text-emerald-200 leading-relaxed">
-        メールアドレス・パスワードは不要です。好きなニックネーム（1〜12文字）を登録すると、<strong>ランダム良問</strong>の初回回答でポイントが記録され、ランキングに参加できます。
+        メールアドレス・パスワードは不要です。好きなニックネーム（1〜12文字）を登録すると、<strong>ランダム良問</strong>の初回回答でポイントや1位率が記録され、ランキングに参加できます。
       </p>
       <div class="space-y-2">
         <input id="nicknameInput" type="text" maxlength="12" placeholder="例：雀士タロウ" class="w-full bg-emerald-950 border border-emerald-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-white font-bold focus:outline-none" />
@@ -411,7 +437,8 @@
       <div class="text-[11px] text-emerald-300/90 bg-emerald-950/70 rounded-lg p-2.5 border border-emerald-800">
         ・1位（最善手）：<strong>+10 pt</strong>（3連続でボーナス <strong>+5 pt</strong>）<br />
         ・2位：<strong>+5 pt</strong><br />
-        ※ブラウザのデータ消去や端末変更時は引き継げません。
+        ・<strong>1位率ランキング</strong>：累計50問以上の回答で自動反映<br />
+        ※名前を変更しても戦績はそのまま引き継がれます。
       </div>
       <div class="flex justify-end gap-2">
         <button data-close="profileModal" class="px-4 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-emerald-100 text-xs font-bold cursor-pointer">閉じる</button>
@@ -422,20 +449,27 @@
 
   <!-- モーダル: 全国ランキング -->
   <div id="rankingModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="panel-glass w-full max-w-lg rounded-2xl p-5 shadow-2xl border border-amber-500/40 space-y-4">
+    <div class="panel-glass w-full max-w-lg rounded-2xl p-4 sm:p-5 shadow-2xl border border-amber-500/40 space-y-3 sm:space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-extrabold gold-gradient-text">🏆 ランキング</h3>
         <button data-close="rankingModal" class="text-emerald-300 hover:text-white text-xl font-bold px-2 cursor-pointer">×</button>
       </div>
 
-      <div class="flex gap-2 border-b border-emerald-800 pb-3">
-        <button id="rankTabTotal" class="flex-1 py-2 rounded-xl bg-amber-500 text-emerald-950 font-extrabold text-xs cursor-pointer">
-          累計ランキング
+      <!-- 3タブ構成 -->
+      <div class="grid grid-cols-3 gap-1.5 border-b border-emerald-800 pb-3">
+        <button id="rankTabTotal" class="py-2 rounded-xl bg-amber-500 text-emerald-950 font-extrabold text-[11px] sm:text-xs cursor-pointer">
+          累計pt
         </button>
-        <button id="rankTabWeekly" class="flex-1 py-2 rounded-xl bg-emerald-900 text-emerald-200 hover:bg-emerald-800 font-bold text-xs cursor-pointer">
-          週間ランキング
+        <button id="rankTabWeekly" class="py-2 rounded-xl bg-emerald-900 text-emerald-200 hover:bg-emerald-800 font-bold text-[11px] sm:text-xs cursor-pointer">
+          週間pt
+        </button>
+        <button id="rankTabRate" class="py-2 rounded-xl bg-emerald-900 text-emerald-200 hover:bg-emerald-800 font-bold text-[11px] sm:text-xs cursor-pointer">
+          1位率(50問〜)
         </button>
       </div>
+
+      <!-- 1位率ランキング参加条件バナー（50問未満のときに表示） -->
+      <div id="rateQualifyBanner" class="hidden bg-emerald-950/90 border border-amber-500/40 rounded-xl px-3 py-2 text-[11px] sm:text-xs text-amber-200"></div>
 
       <div class="max-h-72 overflow-y-auto rounded-xl border border-emerald-800">
         <table class="w-full text-left text-xs sm:text-sm">
@@ -443,7 +477,7 @@
             <tr>
               <th class="py-2 px-3 w-14 text-center">順位</th>
               <th class="py-2 px-3">ニックネーム</th>
-              <th class="py-2 px-3 text-right">ポイント</th>
+              <th id="leaderboardMetricHeader" class="py-2 px-3 text-right">ポイント</th>
             </tr>
           </thead>
           <tbody id="leaderboardBody" class="divide-y divide-emerald-800/70"></tbody>
@@ -451,7 +485,7 @@
       </div>
 
       <div class="flex items-center justify-between text-[11px] text-emerald-300">
-        <span id="leaderboardNote">※ローカルデモモードで表示中（Firebase設定後に全国共有）</span>
+        <span id="leaderboardNote">※読み込み中...</span>
         <button id="refreshLeaderboardBtn" class="px-3 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-amber-200 font-bold cursor-pointer">更新</button>
       </div>
     </div>
@@ -487,7 +521,7 @@
         <button data-close="privacyModal" class="text-emerald-300 hover:text-white text-xl font-bold px-2 cursor-pointer">×</button>
       </div>
       <div class="text-xs text-emerald-200 leading-relaxed space-y-2 max-h-64 overflow-y-auto pr-1">
-        <p><strong>1. 取得する情報</strong><br />当サイトでは、メールアドレス・氏名などの個人情報は取得しません。ランキング参加時に任意で登録する「ニックネーム」およびスコア情報のみを保存します。</p>
+        <p><strong>1. 取得する情報</strong><br />当サイトでは、メールアドレス・氏名などの個人情報は取得しません。ランキング参加時に任意で登録する「ニックネーム」およびスコア・戦績情報のみを保存します。</p>
         <p><strong>2. 利用目的</strong><br />登録されたニックネーム・ポイントは、アプリ内のランキング表示および戦績管理の目的のみに利用します。</p>
         <p><strong>3. アクセス解析・広告について</strong><br />当サイトではサービス改善のため、Cookieや類似技術を利用したアクセス解析ツール（Google Analytics / Cloudflare Web Analytics等）や第三者配信の広告サービスを利用する場合があります。</p>
         <p><strong>4. 免責事項</strong><br />当サイトの期待値スコアは簡易的なシミュレーションモデルによる推定値であり、実際の麻雀における完全な最適解を保証するものではありません。</p>
@@ -509,6 +543,7 @@
      * =========================================================
      */
     const GOOGLE_FORM_URL = "";
+    const MIN_QUESTIONS_FOR_RATE_RANKING = 50;
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCkWwobYV5o8tHdF-8NW6nn0er6Zw33YCc",
@@ -522,6 +557,10 @@
     const isFirebaseConfigured = Boolean(
       FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId
     );
+
+    let fbAuth = null;
+    let fbDb = null;
+    let isFirebaseReady = false;
 
     /**
      * =========================================================
@@ -700,7 +739,6 @@
                  stick(10, 21, 14, g) + stick(20, 21, 14, g) + stick(30, 21, 14, g) +
                  stick(10, 38, 14, g) + stick(20, 38, 14, g) + stick(30, 38, 14, g);
         } else if (num === 8) {
-          // 八索（W / M の斜め交差デザイン）
           body =
             stick(8, 7, 17, g) +
             diagStick(14, 9, 19, 22, g) +
@@ -711,7 +749,6 @@
             diagStick(26, 47, 21, 34, g) +
             stick(32, 32, 17, g);
         } else if (num === 9) {
-          // 九索（左:緑・中:赤・右:緑）
           body = stick(10, 4, 14, g) + stick(20, 4, 14, r) + stick(30, 4, 14, g) +
                  stick(10, 21, 14, g) + stick(20, 21, 14, r) + stick(30, 21, 14, g) +
                  stick(10, 38, 14, g) + stick(20, 38, 14, r) + stick(30, 38, 14, g);
@@ -719,7 +756,6 @@
         return `<svg viewBox="0 0 40 56" class="w-full h-full p-0.5">${body}</svg>`;
       }
 
-      // 字牌
       const ch = HONOR_CHARS[code] || '?';
       if (code === '5z') {
         return `
@@ -865,9 +901,6 @@
       return Math.min(isDealer ? 48000 : 32000, Math.max(isDealer ? 2000 : 1300, finalValue));
     }
 
-    /**
-     * 14枚の通常和了形（4面子1雀頭）の全分解を列挙
-     */
     function findStandardDecompositions(counts14) {
       const results = [];
       const c = counts14.slice();
@@ -880,7 +913,6 @@
           }
           return;
         }
-        // 刻子
         if (c[pos] >= 3) {
           c[pos] -= 3;
           mentsuList.push({ type: 'koutsu', id: pos });
@@ -888,7 +920,6 @@
           mentsuList.pop();
           c[pos] += 3;
         }
-        // 順子
         if (pos < 27 && pos % 9 <= 6 && c[pos + 1] > 0 && c[pos + 2] > 0) {
           c[pos]--; c[pos + 1]--; c[pos + 2]--;
           mentsuList.push({ type: 'shuntsu', id: pos });
@@ -908,9 +939,6 @@
       return results;
     }
 
-    /**
-     * 聴牌時：13枚＋有効牌1枚（14枚）の実和了形を厳密に評価する
-     */
     function evaluateExactWinHand(hand13, winId, doraCode, ctx) {
       const doraId = codeToId(doraCode);
       const isDealer = ctx.seat === 'E';
@@ -929,7 +957,6 @@
 
       const doraCount = counts14[doraId];
 
-      // 14枚全体で確定する役（断么九・清一色・混一色）
       let hasYaochu = false;
       const suitCounts = [0, 0, 0, 0];
       for (let i = 0; i < 34; i++) {
@@ -952,9 +979,8 @@
       let bestHan = 0;
       let bestReasons = [];
 
-      // 通常手（4面子1雀頭）の各分解を評価
       for (const d of decomps) {
-        let han = 1.5 + doraCount + redCount; // 門前立直・ツモ基本
+        let han = 1.5 + doraCount + redCount;
         const reasons = ['立直・ツモ基本'];
         if (doraCount > 0) reasons.push(`ドラ×${doraCount}`);
         if (redCount > 0) reasons.push(`赤ドラ×${redCount}`);
@@ -964,7 +990,6 @@
 
         if (isTanyao) { han += 1; reasons.push('断么九'); }
 
-        // 役牌刻子
         let yakuhaiCount = 0;
         for (const m of d.mentsu) {
           if (m.type === 'koutsu') {
@@ -978,13 +1003,12 @@
           reasons.push(`役牌×${yakuhaiCount}`);
         }
 
-        // 平和（4順子 + 役牌でない雀頭 + 両面待ち）
         const allShuntsu = d.mentsu.every(m => m.type === 'shuntsu');
         if (allShuntsu && !isYakuhaiHead(d.head)) {
           const isRyanmen = d.mentsu.some(m => {
             const num = m.id % 9;
-            const winAtLow = (winId === m.id && num !== 6);        // 7-8-9の7待ち(辺張)は除外
-            const winAtHigh = (winId === m.id + 2 && num !== 0);   // 1-2-3の3待ち(辺張)は除外
+            const winAtLow = (winId === m.id && num !== 6);
+            const winAtHigh = (winId === m.id + 2 && num !== 0);
             return winAtLow || winAtHigh;
           });
           if (isRyanmen) {
@@ -993,7 +1017,6 @@
           }
         }
 
-        // 一盃口 / 二盃口
         const shuntsuMap = {};
         for (const m of d.mentsu) {
           if (m.type === 'shuntsu') shuntsuMap[m.id] = (shuntsuMap[m.id] || 0) + 1;
@@ -1011,7 +1034,6 @@
         }
       }
 
-      // 七対子の評価
       if (isChiitoitsu) {
         let han = 1.5 + 2 + doraCount + redCount;
         const reasons = ['立直・ツモ基本', '七対子'];
@@ -1027,7 +1049,6 @@
         }
       }
 
-      // 万一分解できない特殊形（国士無双など）
       if (bestHan === 0) {
         if (calcKokushiShanten(counts14) === -1) {
           return { points: isDealer ? 48000 : 32000, reasons: ['国士無双'] };
@@ -1044,13 +1065,9 @@
       };
     }
 
-    /**
-     * 打点推定（聴牌時は実和了形の加重平均、1〜2向聴時は厳密な見込み判定）
-     */
     function estimateAverageValue(handAfterDiscard, doraCode, shanten, ukeire, ctx) {
       const isDealer = ctx.seat === 'E';
 
-      // 【1】聴牌時（shanten === 0）は全有効牌の実和了形から加重平均を算出
       if (shanten === 0 && ukeire && ukeire.length > 0) {
         let weightedPoints = 0;
         let totalWeight = 0;
@@ -1067,7 +1084,6 @@
 
         const avgValue = Math.round((weightedPoints / Math.max(1, totalWeight)) / 100) * 100;
         const reasons = [];
-        // 成立割合が高い役・ドラを理由バッジとして採用
         for (const [r, w] of Object.entries(reasonWeightMap)) {
           if (r === '立直・ツモ基本' || w >= totalWeight * 0.4) {
             reasons.push(r);
@@ -1078,7 +1094,6 @@
         return { avgValue, reasons };
       }
 
-      // 【2】1向聴・2向聴以上の厳密な見込み判定
       const doraId = codeToId(doraCode);
       const counts = new Array(34).fill(0);
       let yaochuCount = 0;
@@ -1094,19 +1109,15 @@
         else suitCounts[3]++;
       }
 
-      // 順子＋雀頭に分解できない「完全な暗刻固定」があるかを判定
       let hasFixedKoutsu = false;
       for (let i = 0; i < 34; i++) {
         if (counts[i] < 3) continue;
-        // 字牌の3枚以上は必ず暗刻固定
         if (i >= 27) {
           hasFixedKoutsu = true;
           break;
         }
-        // 数牌の3枚以上：周囲の牌と順子（または隣接順子系ブロック）に分解して2枚以下にできるか確認
         const temp = counts.slice();
         const num = i % 9;
-        // 1) 完成順子として抜けるだけ抜く（n-2,n-1,n / n-1,n,n+1 / n,n+1,n+2）
         const patterns = [];
         if (num >= 2) patterns.push([i - 2, i - 1, i]);
         if (num >= 1 && num <= 7) patterns.push([i - 1, i, i + 1]);
@@ -1117,7 +1128,6 @@
             temp[a]--; temp[b]--; temp[c]--;
           }
         }
-        // 2) それでも3枚残っている場合、隣接牌（両面・辺張ターツ）と組んで順子化できるか確認（4枚持ちは暗刻固定扱い）
         if (temp[i] === 3) {
           const hasAdj = (num >= 1 && temp[i - 1] > 0) || (num <= 7 && temp[i + 1] > 0);
           if (!hasAdj) {
@@ -1130,7 +1140,6 @@
         }
       }
 
-      // ドラ・赤ドラの孤立判定（完全孤立したドラは聴牌時に切られやすいため +0.3翻 に割引）
       let activeDoraCount = 0;
       let activeRedCount = 0;
       let isolatedDoraCount = 0;
@@ -1166,8 +1175,6 @@
       if (activeRedCount > 0) reasons.push(`赤ドラ×${activeRedCount}`);
       if (isolatedDoraCount > 0) reasons.push('孤立ドラ(割引)');
 
-      // 断么九見込みの厳密化
-      // 1・9・字牌が0枚なら確定見込。1枚の場合は、その牌が孤立1枚のみ（対子・暗刻・面子の一部でない）場合だけ見込を付与。2枚以上は絶対に付与しない。
       if (yaochuCount === 0) {
         han += 0.9;
         reasons.push('断么九');
@@ -1190,7 +1197,6 @@
         }
       }
 
-      // 役牌（対子2枚・暗刻3枚以上のみ評価、孤立1枚は打点ボーナスなし）
       const windMap = { E: 27, S: 28, W: 29, N: 30 };
       const yakuhaiTargets = [windMap[ctx.round], windMap[ctx.seat], 31, 32, 33];
       let yakuhaiPairCount = 0;
@@ -1210,8 +1216,6 @@
       if (yakuhaiPonCount > 0) reasons.push(`役牌暗刻×${yakuhaiPonCount}`);
       if (yakuhaiPairCount > 0) reasons.push(`役牌対子×${yakuhaiPairCount}`);
 
-      // 染め手見込みの厳密化
-      // 他の数牌が2枚以上ある場合は絶対に染め手見込みを付与しない
       const maxSuit = Math.max(suitCounts[0], suitCounts[1], suitCounts[2]);
       const otherSuitTiles = (suitCounts[0] + suitCounts[1] + suitCounts[2]) - maxSuit;
       if (otherSuitTiles === 0 && shanten <= 2) {
@@ -1227,7 +1231,6 @@
         reasons.push('混一色寄り');
       }
 
-      // 平和見込みの厳密化（完全な暗刻固定あり・役牌対子/暗刻あり・字牌ありは絶対に付与しない）
       if (!hasFixedKoutsu && suitCounts[3] === 0 && yakuhaiPairCount === 0 && yakuhaiPonCount === 0 && shanten <= 1) {
         han += 0.35;
         reasons.push('平和見込');
@@ -1261,7 +1264,6 @@
         const shInfo = calculateShanten(counts);
         const sh = shInfo.shanten;
 
-        // 有効牌の算出
         const ukeire = [];
         let totalUkeire = 0;
         for (let drawId = 0; drawId < 34; drawId++) {
@@ -1286,7 +1288,6 @@
           sh === 2 ? 0.14 :
           sh === 3 ? 0.055 : 0.02;
 
-        // 聴牌時は待ち枚数の差（3枚単騎 vs 11枚多面張）が和了率にしっかり効くようカーブを調整
         const ukeireRate = sh === 0
           ? Math.min(1, totalUkeire / 16)
           : Math.min(1, totalUkeire / 38);
@@ -1327,7 +1328,6 @@
         const penalty = Math.pow(0.35, shantenDiff);
         c.winProb = c.winProb * penalty;
 
-        // ドラそば保持ボーナス（±1: +12pt/枚、±2: +6pt/枚、上限35pt）
         let doraNearBonus = 0;
         if (doraIsSuit) {
           const remainCounts = baseCounts.slice();
@@ -1368,9 +1368,6 @@
       return { candidates, doraCode };
     }
 
-    /**
-     * 1位と2位の比較解説文を自動生成
-     */
     function buildTopComparisonExplanation(candidates) {
       if (!candidates || candidates.length === 0) return '';
       const first = candidates[0];
@@ -1597,7 +1594,6 @@
           const counts = new Array(34).fill(0);
           for (const c of hand) counts[codeToId(c)]++;
 
-          // 1. 孤立した字牌（枚数 === 1）が1枚でも含まれる手牌は除外
           let hasIsolatedHonor = false;
           for (let z = 27; z < 34; z++) {
             if (counts[z] === 1) {
@@ -1618,14 +1614,10 @@
           const best = candidates[0];
           const second = candidates[1];
 
-          // 2. 同率1位は除外（単独1位が必須）
           const firstCount = candidates.filter(c => c.rank === 1).length;
           if (firstCount !== 1) continue;
-
-          // 3. 1位の打牌が完全孤立牌なら簡単すぎるため除外
           if (isCompletelyIsolated(best.discardCode, counts)) continue;
 
-          // 4. 1位と2位がどちらも最小向聴数を維持し、適度に迷うスコア差（5〜250）を優先
           const minShanten = candidates.reduce((m, c) => Math.min(m, c.shanten), 99);
           const bothMaintainShanten = (best.shanten === minShanten && second.shanten === minShanten);
           const scoreDiff = best.evScore - second.evScore;
@@ -1665,7 +1657,7 @@
 
     /**
      * =========================================================
-     * 6. アプリ状態・ユーザー・ランキング（Firebase / ローカルデモ）
+     * 6. アプリ状態・ユーザー・Firebaseランキング連携
      * =========================================================
      */
     const STORAGE_KEY_USER = 'mj_nanikiru_user_v1';
@@ -1691,15 +1683,16 @@
         bestCount: 0,
         streak: 0
       },
-      rankTab: 'total'
+      rankTab: 'total',
+      remoteUsers: []
     };
 
     const DEMO_USERS = [
-      { uid: 'demo1', nickname: '雀聖ケンジ', pointsTotal: 420, pointsWeekly: 145 },
-      { uid: 'demo2', nickname: '牌効率の鬼', pointsTotal: 365, pointsWeekly: 120 },
-      { uid: 'demo3', nickname: 'メンタンピン', pointsTotal: 290, pointsWeekly: 95 },
-      { uid: 'demo4', nickname: '鳴き上手ミサ', pointsTotal: 215, pointsWeekly: 70 },
-      { uid: 'demo5', nickname: '立直一発屋', pointsTotal: 160, pointsWeekly: 45 }
+      { uid: 'demo1', nickname: '雀聖ケンジ', pointsTotal: 420, pointsWeekly: 145, totalAnswered: 68, bestCount: 54 },
+      { uid: 'demo2', nickname: '牌効率の鬼', pointsTotal: 365, pointsWeekly: 120, totalAnswered: 55, bestCount: 41 },
+      { uid: 'demo3', nickname: 'メンタンピン', pointsTotal: 290, pointsWeekly: 95, totalAnswered: 52, bestCount: 36 },
+      { uid: 'demo4', nickname: '鳴き上手ミサ', pointsTotal: 215, pointsWeekly: 70, totalAnswered: 40, bestCount: 28 },
+      { uid: 'demo5', nickname: '立直一発屋', pointsTotal: 160, pointsWeekly: 45, totalAnswered: 25, bestCount: 15 }
     ];
 
     function showToast(msg) {
@@ -1730,6 +1723,88 @@
       }
     }
 
+    async function initFirebase() {
+      if (!isFirebaseConfigured || typeof firebase === 'undefined') return;
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+
+        const cred = await fbAuth.signInAnonymously();
+        if (cred && cred.user) {
+          state.user.uid = cred.user.uid;
+          isFirebaseReady = true;
+
+          // Firestore側に既存データがあれば同期（ローカルより多い方を採用）
+          const docRef = fbDb.collection('users').doc(state.user.uid);
+          const snap = await docRef.get();
+          if (snap.exists) {
+            const d = snap.data();
+            if (!state.user.nickname && d.nickname) state.user.nickname = d.nickname;
+            state.user.pointsTotal = Math.max(state.user.pointsTotal, d.pointsTotal || 0);
+            state.user.pointsWeekly = Math.max(state.user.pointsWeekly, d.pointsWeekly || 0);
+            state.stats.total = Math.max(state.stats.total, d.totalAnswered || 0);
+            state.stats.bestCount = Math.max(state.stats.bestCount, d.bestCount || 0);
+            saveLocalData();
+            updateUserUI();
+            updateStatsUI();
+          }
+        }
+      } catch (err) {
+        console.warn('Firebase init failed, fallback to local mode:', err);
+        isFirebaseReady = false;
+      }
+      updateUserUI();
+    }
+
+    async function syncUserToFirebase() {
+      if (!isFirebaseReady || !fbDb || !state.user.uid) return;
+      if (!state.user.nickname && state.stats.total === 0) return;
+      try {
+        const bestRate = state.stats.total > 0
+          ? Math.round((state.stats.bestCount / state.stats.total) * 1000) / 10
+          : 0;
+        await fbDb.collection('users').doc(state.user.uid).set({
+          nickname: state.user.nickname || 'ゲスト',
+          pointsTotal: state.user.pointsTotal,
+          pointsWeekly: state.user.pointsWeekly,
+          totalAnswered: state.stats.total,
+          bestCount: state.stats.bestCount,
+          bestRate: bestRate,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Firestore sync error:', err);
+      }
+    }
+
+    async function fetchLeaderboardFromFirebase() {
+      if (!isFirebaseReady || !fbDb) return null;
+      try {
+        const snap = await fbDb.collection('users').limit(200).get();
+        const rows = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          if (!d) return;
+          rows.push({
+            uid: doc.id,
+            nickname: d.nickname || 'ゲスト',
+            pointsTotal: d.pointsTotal || 0,
+            pointsWeekly: d.pointsWeekly || 0,
+            totalAnswered: d.totalAnswered || 0,
+            bestCount: d.bestCount || 0
+          });
+        });
+        state.remoteUsers = rows;
+        return rows;
+      } catch (err) {
+        console.warn('Firestore fetch error:', err);
+        return null;
+      }
+    }
+
     function updateUserUI() {
       const name = state.user.nickname || 'ゲスト';
       document.getElementById('headerNickname').textContent = name;
@@ -1747,13 +1822,13 @@
       document.getElementById('openProfileBtn').textContent =
         state.user.nickname ? 'プロフィール' : 'ニックネーム登録';
       document.getElementById('backendModeLabel').textContent =
-        isFirebaseConfigured ? '全国オンライン' : 'ローカルデモ';
+        isFirebaseReady ? '全国オンライン' : (isFirebaseConfigured ? '接続待機中' : 'ローカルデモ');
     }
 
     function updateStatsUI() {
       document.getElementById('statTotal').textContent = state.stats.total;
       const rate = state.stats.total > 0
-        ? Math.round((state.stats.bestCount / state.stats.total) * 100)
+        ? Math.round((state.stats.bestCount / state.stats.total) * 1000) / 10
         : 0;
       document.getElementById('statBestRate').textContent = `${rate}%`;
       document.getElementById('statPoints').textContent = `${state.user.pointsTotal} pt`;
@@ -1766,39 +1841,95 @@
       }[s]));
     }
 
-    function renderLeaderboard() {
+    async function renderLeaderboard(forceFetch = false) {
       const tbody = document.getElementById('leaderboardBody');
       const note = document.getElementById('leaderboardNote');
-      const key = state.rankTab === 'weekly' ? 'pointsWeekly' : 'pointsTotal';
+      const metricHeader = document.getElementById('leaderboardMetricHeader');
+      const qualifyBanner = document.getElementById('rateQualifyBanner');
 
-      let list = [...DEMO_USERS];
-      if (state.user.nickname || state.user.pointsTotal > 0) {
-        list.push({
-          uid: state.user.uid,
-          nickname: state.user.nickname || 'あなた（ゲスト）',
-          pointsTotal: state.user.pointsTotal,
-          pointsWeekly: state.user.pointsWeekly
-        });
+      if (state.rankTab === 'rate') {
+        metricHeader.textContent = '1位率 (回答数)';
+        if (state.stats.total < MIN_QUESTIONS_FOR_RATE_RANKING) {
+          const remain = MIN_QUESTIONS_FOR_RATE_RANKING - state.stats.total;
+          qualifyBanner.innerHTML = `あなたの回答数：<strong>${state.stats.total}問 / ${MIN_QUESTIONS_FOR_RATE_RANKING}問</strong>（あと <strong>${remain}問</strong> 解くと1位率ランキングに反映されます！）`;
+          qualifyBanner.classList.remove('hidden');
+        } else {
+          qualifyBanner.classList.add('hidden');
+        }
+      } else {
+        metricHeader.textContent = 'ポイント';
+        qualifyBanner.classList.add('hidden');
       }
-      list.sort((a, b) => b[key] - a[key]);
+
+      let sourceList = [];
+      let usingFirebase = false;
+
+      if (isFirebaseReady) {
+        if (forceFetch || state.remoteUsers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="3" class="py-6 text-center text-emerald-300">ランキングを読み込み中...</td></tr>';
+          await fetchLeaderboardFromFirebase();
+        }
+        sourceList = [...state.remoteUsers];
+        usingFirebase = true;
+      } else {
+        sourceList = [...DEMO_USERS];
+        if (state.user.nickname || state.user.pointsTotal > 0 || state.stats.total > 0) {
+          sourceList.push({
+            uid: state.user.uid,
+            nickname: state.user.nickname || 'あなた（ゲスト）',
+            pointsTotal: state.user.pointsTotal,
+            pointsWeekly: state.user.pointsWeekly,
+            totalAnswered: state.stats.total,
+            bestCount: state.stats.bestCount
+          });
+        }
+      }
+
+      let displayList = [];
+      if (state.rankTab === 'rate') {
+        displayList = sourceList
+          .filter(r => (r.totalAnswered || 0) >= MIN_QUESTIONS_FOR_RATE_RANKING)
+          .map(r => ({
+            ...r,
+            rate: Math.round(((r.bestCount || 0) / r.totalAnswered) * 1000) / 10
+          }))
+          .sort((a, b) => {
+            if (b.rate !== a.rate) return b.rate - a.rate;
+            return (b.totalAnswered || 0) - (a.totalAnswered || 0);
+          });
+      } else {
+        const key = state.rankTab === 'weekly' ? 'pointsWeekly' : 'pointsTotal';
+        displayList = [...sourceList].sort((a, b) => (b[key] || 0) - (a[key] || 0));
+      }
 
       tbody.innerHTML = '';
-      list.forEach((row, idx) => {
-        const isMe = row.uid === state.user.uid;
-        const tr = document.createElement('tr');
-        tr.className = isMe ? 'bg-amber-500/20 text-amber-200 font-bold' : 'text-emerald-100';
-        const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 text-center font-bold">${rankBadge}</td>
-          <td class="py-2.5 px-3">${escapeHtml(row.nickname)}${isMe ? ' <span class="text-[10px] bg-amber-500 text-emerald-950 px-1.5 py-0.5 rounded font-black ml-1">YOU</span>' : ''}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold">${row[key]} pt</td>
-        `;
-        tbody.appendChild(tr);
-      });
+      if (displayList.length === 0) {
+        const emptyMsg = state.rankTab === 'rate'
+          ? `まだ${MIN_QUESTIONS_FOR_RATE_RANKING}問以上回答したユーザーがいません。最初のランカーを目指しましょう！`
+          : 'まだランキングデータがありません。ニックネームを登録して1問解いてみましょう！';
+        tbody.innerHTML = `<tr><td colspan="3" class="py-6 px-3 text-center text-emerald-300 text-xs">${emptyMsg}</td></tr>`;
+      } else {
+        displayList.slice(0, 50).forEach((row, idx) => {
+          const isMe = row.uid === state.user.uid;
+          const tr = document.createElement('tr');
+          tr.className = isMe ? 'bg-amber-500/20 text-amber-200 font-bold' : 'text-emerald-100';
+          const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+          const metricText = state.rankTab === 'rate'
+            ? `${row.rate.toFixed(1)}% <span class="text-[10px] text-emerald-300 font-normal">(${row.totalAnswered}問)</span>`
+            : `${row[state.rankTab === 'weekly' ? 'pointsWeekly' : 'pointsTotal'] || 0} pt`;
 
-      note.textContent = isFirebaseConfigured
-        ? '※Firebase連携モードで取得中'
-        : '※ローカルデモモードで表示中（Firebase設定後に全国共有）';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 text-center font-bold">${rankBadge}</td>
+            <td class="py-2.5 px-3">${escapeHtml(row.nickname)}${isMe ? ' <span class="text-[10px] bg-amber-500 text-emerald-950 px-1.5 py-0.5 rounded font-black ml-1">YOU</span>' : ''}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">${metricText}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      note.textContent = usingFirebase
+        ? '※全国オンラインランキング（Firebase連携）'
+        : '※ローカルデモモードで表示中';
     }
 
     /**
@@ -1966,6 +2097,7 @@
           saveLocalData();
           updateUserUI();
           updateStatsUI();
+          syncUserToFirebase();
         }
       }
 
@@ -1973,7 +2105,7 @@
         const isTop = chosen.rank === 1;
         const isSecond = chosen.rank === 2;
         const rankText = topRankCount > 1 && isTop ? '同率1位' : `${chosen.rank}位`;
-        banner.className = `mt-4 rounded-xl p-3 sm:p-4 border ${
+        banner.className = `mt-3 sm:mt-4 rounded-xl p-3 sm:p-4 border ${
           isTop
             ? 'bg-amber-500/20 border-amber-400 text-amber-100'
             : isSecond
@@ -1983,14 +2115,14 @@
         banner.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="font-extrabold text-sm sm:text-base">
+              <span class="font-extrabold text-xs sm:text-base">
                 ${isTop ? '🎉 最善手！' : isSecond ? '✨ 惜しい！' : '📊 解析結果'}
-                あなたの選択は <strong>${rankText}</strong>（期待値スコア: ${chosen.evScore.toLocaleString()}）
+                あなたの選択は <strong>${rankText}</strong>（期待値: ${chosen.evScore.toLocaleString()}）
               </span>
               ${bonusMsg ? `<span class="ml-2 text-xs font-bold text-amber-300">${bonusMsg}</span>` : ''}
             </div>
-            <div class="text-xs opacity-90">
-              向聴数: ${shantenLabel(chosen.shanten)} / 受入: ${chosen.totalUkeire}枚 / 平均打点: ${chosen.avgValue.toLocaleString()}点
+            <div class="text-[11px] sm:text-xs opacity-90">
+              ${shantenLabel(chosen.shanten)} / 受入: ${chosen.totalUkeire}枚 / 平均打点: ${chosen.avgValue.toLocaleString()}点
             </div>
           </div>
         `;
@@ -2004,10 +2136,10 @@
     function setModeUI(mode) {
       state.mode = mode;
       document.querySelectorAll('.mode-btn').forEach(btn => {
-        btn.className = 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 border border-emerald-700 transition cursor-pointer';
+        btn.className = 'mode-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 border border-emerald-700 transition cursor-pointer';
       });
       const activeId = mode === 'random' ? 'modeRandomBtn' : mode === 'preset' ? 'modePresetBtn' : 'modeManualBtn';
-      document.getElementById(activeId).className = 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-emerald-950 shadow transition cursor-pointer';
+      document.getElementById(activeId).className = 'mode-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-emerald-950 shadow transition cursor-pointer';
 
       document.getElementById('presetBar').classList.toggle('hidden', mode !== 'preset');
       document.getElementById('manualEditor').classList.toggle('hidden', mode !== 'manual');
@@ -2121,6 +2253,20 @@
       });
     }
 
+    function setRankTabUI(tab) {
+      state.rankTab = tab;
+      const tabs = {
+        total: document.getElementById('rankTabTotal'),
+        weekly: document.getElementById('rankTabWeekly'),
+        rate: document.getElementById('rankTabRate')
+      };
+      Object.entries(tabs).forEach(([key, el]) => {
+        el.className = key === tab
+          ? 'py-2 rounded-xl bg-amber-500 text-emerald-950 font-extrabold text-[11px] sm:text-xs cursor-pointer'
+          : 'py-2 rounded-xl bg-emerald-900 text-emerald-200 hover:bg-emerald-800 font-bold text-[11px] sm:text-xs cursor-pointer';
+      });
+    }
+
     function bindEvents() {
       document.getElementById('modeRandomBtn').addEventListener('click', loadRandomProblem);
       document.getElementById('modePresetBtn').addEventListener('click', () => loadPresetProblem(0));
@@ -2167,8 +2313,8 @@
         document.getElementById('profileModal').classList.remove('hidden');
       });
       document.getElementById('openRankingBtn').addEventListener('click', () => {
-        renderLeaderboard();
         document.getElementById('rankingModal').classList.remove('hidden');
+        renderLeaderboard(true);
       });
       document.getElementById('openFeedbackBtn').addEventListener('click', () => {
         const link = document.getElementById('feedbackLink');
@@ -2193,7 +2339,7 @@
         });
       });
 
-      document.getElementById('saveNicknameBtn').addEventListener('click', () => {
+      document.getElementById('saveNicknameBtn').addEventListener('click', async () => {
         const val = document.getElementById('nicknameInput').value.trim();
         const err = document.getElementById('nicknameError');
         if (!val || val.length > 12) {
@@ -2204,24 +2350,25 @@
         state.user.nickname = val;
         saveLocalData();
         updateUserUI();
+        await syncUserToFirebase();
         document.getElementById('profileModal').classList.add('hidden');
         showToast(`ようこそ、${val} さん！`);
       });
 
       document.getElementById('rankTabTotal').addEventListener('click', () => {
-        state.rankTab = 'total';
-        document.getElementById('rankTabTotal').className = 'flex-1 py-2 rounded-xl bg-amber-500 text-emerald-950 font-extrabold text-xs cursor-pointer';
-        document.getElementById('rankTabWeekly').className = 'flex-1 py-2 rounded-xl bg-emerald-900 text-emerald-200 hover:bg-emerald-800 font-bold text-xs cursor-pointer';
-        renderLeaderboard();
+        setRankTabUI('total');
+        renderLeaderboard(false);
       });
       document.getElementById('rankTabWeekly').addEventListener('click', () => {
-        state.rankTab = 'weekly';
-        document.getElementById('rankTabWeekly').className = 'flex-1 py-2 rounded-xl bg-amber-500 text-emerald-950 font-extrabold text-xs cursor-pointer';
-        document.getElementById('rankTabTotal').className = 'flex-1 py-2 rounded-xl bg-emerald-900 text-emerald-200 hover:bg-emerald-800 font-bold text-xs cursor-pointer';
-        renderLeaderboard();
+        setRankTabUI('weekly');
+        renderLeaderboard(false);
       });
-      document.getElementById('refreshLeaderboardBtn').addEventListener('click', () => {
-        renderLeaderboard();
+      document.getElementById('rankTabRate').addEventListener('click', () => {
+        setRankTabUI('rate');
+        renderLeaderboard(false);
+      });
+      document.getElementById('refreshLeaderboardBtn').addEventListener('click', async () => {
+        await renderLeaderboard(true);
         showToast('ランキングを更新しました');
       });
     }
@@ -2240,6 +2387,7 @@
         updateUserUI();
         updateStatsUI();
         loadRandomProblem();
+        initFirebase();
       } catch (err) {
         console.error('Initialization error:', err);
         try {
